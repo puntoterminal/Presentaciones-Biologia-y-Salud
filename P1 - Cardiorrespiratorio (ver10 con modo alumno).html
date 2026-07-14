@@ -1,0 +1,2932 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Selector de Patologías Médicas - Ruleta de Exposiciones</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Plus Jakarta Sans) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        /* Animación suave para transiciones de pestañas y modales */
+        .fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Estilo personalizado para scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="h-full text-slate-800 flex flex-col antialiased">
+
+    <!-- HEADER DE LA APLICACIÓN -->
+    <header class="bg-white border-b border-slate-100 shadow-sm sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-rose-50 rounded-xl text-rose-500">
+                    <i class="fa-solid fa-heart-pulse text-2xl animate-pulse"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight">Asignador de Temas Médicos</h1>
+                    <p class="text-xs text-slate-500 font-medium">Patologías Cardiovasculares y Respiratorias para Exponer</p>
+                </div>
+            </div>
+            
+            <!-- CONTADORES DE ESTADO EN HEADER -->
+            <div class="flex items-center gap-3">
+                <div class="bg-slate-50 border border-slate-100 px-3 py-1.5 rounded-lg flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    <span class="text-xs font-semibold text-slate-600"><span id="lbl-disponibles">20</span> Disponibles</span>
+                </div>
+                <div class="bg-slate-50 border border-slate-100 px-3 py-1.5 rounded-lg flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                    <span class="text-xs font-semibold text-slate-600"><span id="lbl-asignados">0</span> Asignados</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- CUERPO PRINCIPAL -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-8">
+        
+        <!-- COLUMNA IZQUIERDA: RULETA, SORTEADOR DE TURNOS Y HISTORIAL -->
+        <section class="w-full lg:w-[450px] flex flex-col gap-6 shrink-0">
+            
+            <!-- PANEL DE LA RULETA (ASIGNACIÓN DE TEMAS) -->
+            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 flex flex-col items-center relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-teal-400 via-sky-500 to-indigo-500"></div>
+                
+                <h2 class="text-base font-bold text-slate-900 self-start mb-1 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-notch text-sky-500"></i> Ruleta de Selección
+                </h2>
+                <p class="text-xs text-slate-500 self-start mb-6">Gira la ruleta para obtener una patología al azar.</p>
+                
+                <!-- CONTENEDOR DE LA RULETA CON FLECHA SELECTORA -->
+                <div class="relative w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center my-2">
+                    <!-- Flecha indicadora superior -->
+                    <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 z-20 text-slate-800 drop-shadow-md">
+                        <i class="fa-solid fa-caret-down text-4xl"></i>
+                    </div>
+                    <!-- El Canvas de la ruleta -->
+                    <canvas id="wheel-canvas" class="w-full h-full rounded-full border-4 border-slate-100 shadow-lg z-10 transition-transform duration-75"></canvas>
+                    <!-- Eje central / Botón interactivo central -->
+                    <div class="absolute w-14 h-14 bg-white rounded-full z-20 shadow-md border-2 border-slate-100 flex items-center justify-center cursor-pointer select-none" id="btn-spin-center">
+                        <div class="w-10 h-10 bg-slate-950 text-white rounded-full flex items-center justify-center font-bold text-xs hover:bg-slate-800 active:scale-95 transition-all">
+                            ¡YA!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CONTROLES ABAJO DE LA RULETA -->
+                <div class="w-full mt-6 flex flex-col gap-3">
+                    <button id="btn-spin" class="w-full py-3.5 bg-gradient-to-r from-teal-500 to-sky-600 hover:from-teal-600 hover:to-sky-700 text-white font-bold rounded-xl shadow-md shadow-sky-100 active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-rotate"></i> Girar Ruleta de Temas
+                    </button>
+                    <button id="btn-reset-all" class="w-full py-2 bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-slate-700 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 border border-slate-100">
+                        <i class="fa-solid fa-trash-can"></i> Reiniciar Actividad Completa
+                    </button>
+                </div>
+            </div>
+
+            <!-- SORTEADOR DE TURNOS (ORDEN DE PRESENTACIÓN) -->
+            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 flex flex-col relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-violet-500 to-fuchsia-500"></div>
+                
+                <h2 class="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
+                    <i class="fa-solid fa-shuffle text-violet-500"></i> Sorteador de Turnos
+                </h2>
+                <p class="text-xs text-slate-500 mb-4">Selecciona de manera aleatoria qué pareja expone a continuación.</p>
+                
+                <!-- Contenedor del Sorteador de Turno -->
+                <div id="turn-sorter-container" class="bg-slate-50 border border-slate-100 rounded-xl p-5 text-center min-h-[120px] flex flex-col justify-center items-center">
+                    <!-- Dinámico -->
+                </div>
+                
+                <button id="btn-spin-turns" class="w-full mt-4 py-3 bg-gradient-to-r from-violet-500 to-fuchsia-600 hover:from-violet-600 hover:to-fuchsia-700 text-white font-bold rounded-xl shadow-md shadow-fuchsia-100 active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-sm disabled:opacity-40 disabled:pointer-events-none">
+                    <i class="fa-solid fa-ticket animate-bounce"></i> Sortear Turno de Exposición
+                </button>
+            </div>
+
+            <!-- RESUMEN RÁPIDO DE ÚLTIMO GRUPO -->
+            <div id="last-group-card" class="bg-gradient-to-br from-indigo-50 to-sky-50 rounded-2xl border border-indigo-100 p-5 hidden fade-in">
+                <div class="flex items-center gap-3 mb-2">
+                    <span class="p-1.5 bg-indigo-100 text-indigo-600 rounded-lg text-xs"><i class="fa-solid fa-check"></i></span>
+                    <h3 class="text-sm font-bold text-indigo-900">¡Asignación Reciente realizada!</h3>
+                </div>
+                <div id="last-group-info" class="text-xs text-indigo-800 space-y-1">
+                    <!-- Dinámico -->
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUMNA DERECHA: PESTAÑAS (CATÁLOGO, GRUPOS, ANDAMIAJE Y EVALUACIÓN) -->
+        <section class="flex-grow flex flex-col gap-6">
+            
+            <!-- SELECTORES DE PESTAÑA -->
+            <div class="bg-white p-1.5 rounded-xl border border-slate-100 shadow-sm flex flex-wrap gap-2">
+                <button id="tab-btn-catalog" class="flex-1 min-w-[110px] py-3 px-3 rounded-lg font-bold text-xs transition-all flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-sm">
+                    <i class="fa-solid fa-list-check"></i> 1. Catálogo
+                </button>
+                <button id="tab-btn-groups" class="flex-1 min-w-[110px] py-3 px-3 rounded-lg font-bold text-xs transition-all flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-50">
+                    <i class="fa-solid fa-users"></i> 2. Grupos
+                    <span id="badge-groups-count" class="px-2 py-0.5 bg-indigo-100 text-indigo-700 text-[10px] rounded-full font-bold hidden">0</span>
+                </button>
+                <button id="tab-btn-scaffolding" class="flex-1 min-w-[110px] py-3 px-3 rounded-lg font-bold text-xs transition-all flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-50">
+                    <i class="fa-solid fa-compass"></i> 3. Andamiaje
+                </button>
+                <button id="tab-btn-evaluation" class="flex-1 min-w-[110px] py-3 px-3 rounded-lg font-bold text-xs transition-all flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-50">
+                    <i class="fa-solid fa-clipboard-check"></i> 4. Evaluación
+                </button>
+            </div>
+
+            <!-- CONTENIDO DE LA PESTAÑA 1: CATÁLOGO -->
+            <div id="tab-content-catalog" class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden flex flex-col flex-grow min-h-[450px] fade-in">
+                
+                <!-- Buscador e interruptores -->
+                <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row gap-3 items-center justify-between bg-slate-50/50">
+                    <div class="relative w-full md:w-72">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                        </span>
+                        <input type="text" id="catalog-search" placeholder="Buscar patología o síntoma..." class="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-all outline-none">
+                    </div>
+                    
+                    <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+                        <button id="filter-all" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 shadow-xs hover:bg-slate-50 transition-all active-filter">Todos</button>
+                        <button id="filter-cardio" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-500 hover:text-slate-700 transition-all">Cardiovascular</button>
+                        <button id="filter-resp" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-500 hover:text-slate-700 transition-all">Respiratorio</button>
+                        <button id="filter-dispo" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-500 hover:text-slate-700 transition-all">Disponibles</button>
+                    </div>
+                </div>
+
+                <!-- Tabla de patologías -->
+                <div class="overflow-x-auto flex-grow">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/70 border-b border-slate-100">
+                                <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider w-1/4">Patología</th>
+                                <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider w-12 text-center">Categoría</th>
+                                <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Definición</th>
+                                <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center w-40">Estado / Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="catalog-table-body" class="divide-y divide-slate-100 text-xs">
+                            <!-- Inyección dinámica -->
+                        </tbody>
+                    </table>
+                    
+                    <!-- Estado de no-resultados -->
+                    <div id="catalog-empty-state" class="hidden py-16 px-4 flex-col items-center justify-center text-center">
+                        <div class="p-3 bg-slate-100 text-slate-400 rounded-full mb-3">
+                            <i class="fa-solid fa-folder-open text-xl"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-600">No se encontraron patologías</p>
+                        <p class="text-xs text-slate-400 mt-1">Prueba a cambiar el filtro de búsqueda.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTENIDO DE LA PESTAÑA 2: GRUPOS, EXPORTACIÓN Y ANALÍTICA -->
+            <div id="tab-content-groups" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 flex flex-col flex-grow min-h-[450px] fade-in hidden">
+                
+                <!-- Encabezado de la pestaña de grupos -->
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pb-4 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Alumnos y Temas Asignados</h3>
+                        <p class="text-xs text-slate-500">Lista ordenada de grupos actuales listos para exportación y evaluación.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                        <button id="btn-share-link" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition-all flex items-center gap-2 active:scale-95">
+                            <i class="fa-solid fa-share-nodes"></i> Compartir con Alumnos
+                        </button>
+                        <button id="btn-export-txt" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm transition-all flex items-center gap-2 active:scale-95">
+                            <i class="fa-solid fa-file-arrow-down"></i> Descargar Reporte (.TXT)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lista de Grupos Asignados -->
+                <div class="flex-grow">
+                    <div id="groups-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Inyección dinámica de tarjetas de grupos -->
+                    </div>
+
+                    <!-- Estado vacío de grupos -->
+                    <div id="groups-empty-state" class="py-16 px-4 flex flex-col items-center justify-center text-center">
+                        <div class="p-4 bg-indigo-50 text-indigo-400 rounded-2xl mb-4">
+                            <i class="fa-solid fa-users-viewfinder text-2xl"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700">Aún no hay parejas asignadas</p>
+                        <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">Asigna un tema manualmente en el Catálogo, o gira la Ruleta para sortear un tema y registrar estudiantes.</p>
+                    </div>
+                </div>
+
+                <!-- TABLERO DE BRECHAS CURRICULARES (LEARNING ANALYTICS) -->
+                <div id="analytics-dashboard" class="mt-8 border-t border-slate-150 pt-8 fade-in">
+                    <!-- Inyección dinámica del tablero estadístico -->
+                </div>
+            </div>
+
+            <!-- CONTENIDO DE LA PESTAÑA 3: ANDAMIAJE DE TRABAJO GRUPAL -->
+            <div id="tab-content-scaffolding" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 flex flex-col flex-grow min-h-[450px] fade-in hidden">
+                
+                <!-- Encabezado de la pestaña de andamiaje -->
+                <div class="pb-4 border-b border-slate-100 mb-6">
+                    <h3 class="text-base font-bold text-slate-900">Guía de Andamiaje para Investigación Escolar</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Recursos de soporte conceptual, preguntas clave de búsqueda y ecuaciones de consulta médica.</p>
+                </div>
+
+                <!-- Selección de Patología para Andamiaje -->
+                <div class="bg-slate-50 border border-slate-100 rounded-xl p-4 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="w-full sm:w-auto">
+                        <label for="scaffolding-pathology-select" class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-2">
+                            <i class="fa-solid fa-magnifying-glass-chart text-sky-500"></i> Seleccionar Patología Guía
+                        </label>
+                        <select id="scaffolding-pathology-select" class="w-full sm:w-72 px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all">
+                            <option value="">-- Seleccionar patología --</option>
+                            <!-- Inyección dinámica de las 20 enfermedades -->
+                        </select>
+                    </div>
+                    
+                    <div class="flex items-center gap-2 text-xs text-slate-500">
+                        <i class="fa-solid fa-graduation-cap text-indigo-500 text-lg"></i>
+                        <span>Equipamiento de apoyo al aprendizaje autónomo.</span>
+                    </div>
+                </div>
+
+                <!-- Alerta inicial si no se ha seleccionado tema -->
+                <div id="scaffolding-empty-warning" class="py-12 text-center flex flex-col items-center justify-center">
+                    <div class="p-3 bg-slate-50 text-slate-400 rounded-full mb-3">
+                        <i class="fa-solid fa-map text-xl"></i>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-500">Selecciona una patología del catálogo arriba para cargar su guía de investigación correspondiente.</p>
+                </div>
+
+                <!-- Contenedor dinámico del Andamiaje -->
+                <div id="scaffolding-container" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        
+                        <!-- Bloque 1: Histología y Fisiología de Base -->
+                        <div class="bg-slate-50/50 border border-slate-150 rounded-2xl p-5 shadow-xs">
+                            <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2 mb-2">
+                                <i class="fa-solid fa-dna text-teal-500"></i> Alteración Histológica y Fisiológica
+                            </h4>
+                            <p class="text-[11px] text-slate-500 leading-relaxed mb-4">Comprender los cambios tisulares es el núcleo del análisis médico científico.</p>
+                            
+                            <div class="space-y-3 bg-white p-4 rounded-xl border border-slate-150">
+                                <div>
+                                    <span class="text-[9px] font-extrabold text-teal-600 uppercase tracking-wider block">Tejido Normal de Base:</span>
+                                    <p id="scaff-normal-histology" class="text-[11px] text-slate-700 font-medium mt-0.5"></p>
+                                </div>
+                                <div class="border-t border-slate-100 pt-3">
+                                    <span class="text-[9px] font-extrabold text-rose-600 uppercase tracking-wider block">Cambio Patológico:</span>
+                                    <p id="scaff-pathology-change" class="text-[11px] text-slate-700 font-medium mt-0.5"></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bloque 2: Preguntas Orientadoras de Investigación -->
+                        <div class="bg-slate-50/50 border border-slate-150 rounded-2xl p-5 shadow-xs">
+                            <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2 mb-2">
+                                <i class="fa-solid fa-clipboard-question text-sky-500"></i> Preguntas Clave a Investigar
+                            </h4>
+                            <p class="text-[11px] text-slate-500 leading-relaxed mb-4">Utilicen estas directrices para orientar la búsqueda de información en la literatura.</p>
+                            
+                            <ul id="scaff-guiding-questions" class="space-y-2.5 text-[11px] text-slate-700 font-medium">
+                                <!-- Dinámico -->
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Bloque 3: Estructura Recomendada de Diapositivas -->
+                        <div class="bg-slate-50/50 border border-slate-150 rounded-2xl p-5 shadow-xs">
+                            <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2 mb-2">
+                                <i class="fa-solid fa-layer-group text-indigo-500"></i> Estructura Sugerida de Exposición
+                            </h4>
+                            <p class="text-[11px] text-slate-500 leading-relaxed mb-4">Cronología de la presentación en diapositivas para asegurar una hilación coherente.</p>
+                            
+                            <ol id="scaff-slide-structure" class="space-y-2 text-[11px] text-slate-700 font-medium list-decimal list-inside pl-1">
+                                <!-- Dinámico -->
+                            </ol>
+                        </div>
+
+                        <!-- Bloque 4: Ecuación e Investigación Bibliográfica -->
+                        <div class="bg-slate-50/50 border border-slate-150 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2 mb-2">
+                                    <i class="fa-solid fa-graduation-cap text-violet-500"></i> Recursos Bibliográficos &amp; Ecuación de Búsqueda
+                                </h4>
+                                <p class="text-[11px] text-slate-500 leading-relaxed mb-4">Recomendaciones para extraer literatura de bases indexadas o motores confiables.</p>
+                                
+                                <div class="bg-white p-3.5 border border-slate-150 rounded-xl space-y-2.5 mb-4">
+                                    <div>
+                                        <span class="text-[9px] font-extrabold text-violet-600 uppercase tracking-wider block">Búsqueda Técnica Sugerida:</span>
+                                        <code id="scaff-search-term" class="text-[10px] bg-slate-50 px-2 py-1 rounded border border-slate-150 block font-mono text-slate-600 mt-1 select-all break-all"></code>
+                                    </div>
+                                    <div>
+                                        <span class="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">Bases de Datos Recomendadas:</span>
+                                        <p class="text-[11px] text-slate-600 font-medium mt-0.5">PubMed, SciELO, MedlinePlus y Google Académico.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <a id="scaff-btn-search" target="_blank" class="w-full py-2.5 bg-gradient-to-r from-violet-500 to-indigo-600 hover:from-violet-600 hover:to-indigo-700 text-white font-bold rounded-xl shadow-xs text-xs flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+                                <i class="fa-solid fa-search"></i> Buscar en Google Académico (Google Scholar)
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTENIDO DE LA PESTAÑA 4: PAUTA DE EVALUACIÓN -->
+            <div id="tab-content-evaluation" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 flex flex-col flex-grow min-h-[450px] fade-in hidden">
+                
+                <!-- Encabezado de la pestaña de evaluación -->
+                <div class="pb-4 border-b border-slate-100 mb-6">
+                    <h3 class="text-base font-bold text-slate-900">Pauta de Evaluación para Exposiciones</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Califica el desempeño del equipo, trabajo de investigación y ronda de preguntas (Escala al 60% de exigencia).</p>
+                </div>
+
+                <!-- Selección de Grupo a Evaluar -->
+                <div class="bg-slate-50 border border-slate-100 rounded-xl p-4 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="w-full sm:w-auto">
+                        <label for="rubric-group-select" class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-2">
+                            <i class="fa-solid fa-user-check text-indigo-500"></i> Seleccionar Pareja a Evaluar
+                        </label>
+                        <select id="rubric-group-select" class="w-full sm:w-72 px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
+                            <option value="">-- Seleccionar un grupo --</option>
+                            <!-- Inyección dinámica -->
+                        </select>
+                    </div>
+                    
+                    <!-- Resumen del Score y la Nota -->
+                    <div class="flex items-center gap-6 bg-white p-3 border border-slate-150 rounded-xl shadow-xs w-full sm:w-auto justify-around">
+                        <div class="text-center">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Puntos Base</p>
+                            <p class="text-lg font-extrabold text-slate-800"><span id="lbl-rubric-points">0</span> <span class="text-slate-300">/ 28</span></p>
+                        </div>
+                        <div class="text-center border-l border-slate-100 pl-6">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Exigencia</p>
+                            <p class="text-xs font-semibold text-slate-600">60%</p>
+                        </div>
+                        <div class="text-center border-l border-slate-100 pl-6">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Nota Base</p>
+                            <span id="lbl-rubric-grade" class="text-2xl font-black text-rose-500">1.0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alerta si no se ha seleccionado tema -->
+                <div id="rubric-empty-warning" class="py-12 text-center flex flex-col items-center justify-center">
+                    <div class="p-3 bg-slate-50 text-slate-400 rounded-full mb-3">
+                        <i class="fa-solid fa-clipboard text-xl"></i>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-500">Por favor, selecciona un grupo arriba para revisar o calificar su desempeño.</p>
+                </div>
+
+                <!-- Contenedor del contenido evaluativo interactivo -->
+                <div id="rubric-container" class="hidden space-y-6">
+                    
+                    <!-- SECCIÓN PEDAGÓGICA SUPERIOR: CRONÓMETRO Y COMENTARIOS FORMATIVOS -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        
+                        <!-- CRONÓMETRO DE PRESENTACIÓN ("SEMÁFORO DE TIEMPO") -->
+                        <div class="bg-slate-50/50 border border-slate-150 rounded-2xl p-5 shadow-xs flex flex-col justify-between" id="timer-box-container">
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2 mb-1">
+                                    <i class="fa-solid fa-stopwatch text-indigo-500"></i> Cronómetro de Exposición
+                                </h4>
+                                <p class="text-[10px] text-slate-400 mb-4">Controla el tiempo de la presentación en tiempo real con alertas del semáforo.</p>
+                            </div>
+                            
+                            <div class="flex items-center justify-between gap-4">
+                                <!-- Círculo del semáforo con el tiempo -->
+                                <div id="timer-circle" class="w-24 h-24 rounded-full border-4 border-emerald-500 flex flex-col items-center justify-center bg-emerald-50/30 shrink-0 transition-all duration-300">
+                                    <span id="timer-display" class="text-xl font-black text-slate-800">05:00</span>
+                                    <span id="timer-status-text" class="text-[8px] font-bold text-emerald-600 uppercase tracking-wider text-center px-1">Normal</span>
+                                </div>
+                                
+                                <!-- Controles -->
+                                <div class="flex-grow flex flex-col gap-2.5" id="timer-controls-wrapper">
+                                    <div class="flex items-center gap-2">
+                                        <label for="timer-duration-select" class="text-[10px] font-bold text-slate-500 shrink-0">Duración:</label>
+                                        <select id="timer-duration-select" class="flex-grow px-2 py-1.5 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-indigo-500 outline-none bg-white">
+                                            <option value="3">3 Minutos</option>
+                                            <option value="5" selected>5 Minutos</option>
+                                            <option value="7">7 Minutos</option>
+                                            <option value="10">10 Minutos</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div class="flex gap-2">
+                                        <button id="btn-timer-toggle" class="flex-1 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-lg transition-all flex items-center justify-center gap-1 shadow-xs">
+                                            <i class="fa-solid fa-play"></i> Iniciar
+                                        </button>
+                                        <button id="btn-timer-reset" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-600 text-[11px] font-bold rounded-lg transition-all" title="Reiniciar">
+                                            <i class="fa-solid fa-rotate-left"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- COMENTARIOS Y SUGERENCIAS DE MEJORA (RETROALIMENTACIÓN FORMATIVA) -->
+                        <div class="bg-slate-50/50 border border-slate-150 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2 mb-1">
+                                    <i class="fa-solid fa-comment-medical text-sky-500"></i> Retroalimentación Formativa
+                                </h4>
+                                <p class="text-[10px] text-slate-400 mb-2">Comentarios cualitativos, fortalezas y brechas para promover la metacognición en la pareja.</p>
+                            </div>
+                            <textarea id="rubric-feedback" placeholder="Escribe observaciones cualitativas, sugerencias metodológicas o retroalimentación formativa para este grupo..." class="w-full flex-grow min-h-[80px] p-3 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none resize-none transition-all bg-white"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Criterios Evaluables -->
+                    <div id="rubric-criteria-list" class="grid grid-cols-1 gap-4">
+                        <!-- Inyección dinámica de criterios evaluables -->
+                    </div>
+
+                    <!-- SECCIÓN DE BONIFICACIÓN POR PARTICIPACIÓN DE LA AUDIENCIA -->
+                    <div class="bg-indigo-50/50 border border-indigo-100 rounded-xl p-5 mt-6" id="bonus-section-container">
+                        <h4 class="text-xs font-bold text-indigo-950 mb-1.5 flex items-center gap-2">
+                            <i class="fa-solid fa-comments text-indigo-600"></i> Bonificación por Preguntas de la Audiencia
+                        </h4>
+                        <p class="text-[11px] text-slate-600 leading-relaxed mb-4" id="bonus-description-text">
+                            Selecciona a un estudiante de la audiencia (perteneciente a otros grupos) que haya realizado una pregunta de interés. Al confirmar, se le otorgará un incentivo individual de <strong>+1.0 de punto adicional</strong> de forma directa en su nota final, independiente del desempeño del equipo expositor.
+                        </p>
+
+                        <div class="flex flex-col sm:flex-row gap-3" id="bonus-input-controls">
+                            <div class="flex-grow">
+                                <select id="audience-student-select" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
+                                    <option value="">-- Seleccionar estudiante de la audiencia --</option>
+                                    <!-- Dinámico -->
+                                </select>
+                            </div>
+                            <button type="button" id="btn-apply-bonus" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-xs transition-all flex items-center justify-center gap-1.5 active:scale-95">
+                                <i class="fa-solid fa-plus"></i> Otorgar Bono (+1.0)
+                            </button>
+                        </div>
+
+                        <!-- Lista de estudiantes con bono en esta sesión -->
+                        <div id="audience-bonuses-container" class="mt-4 hidden">
+                            <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Estudiantes Premiados con Puntos Extras:</p>
+                            <div id="audience-bonuses-list" class="flex flex-wrap gap-2">
+                                <!-- Inyección dinámica de etiquetas de estudiantes bonificados -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botón de guardado -->
+                    <div class="pt-4 border-t border-slate-100 flex justify-end gap-3" id="save-evaluation-wrapper">
+                        <button id="btn-save-evaluation" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md transition-all active:scale-95 flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i> Guardar Evaluación del Grupo
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-100 py-6">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-xs text-slate-400">Diseñado para la gestión didáctica en el aula de Ciencias Biológicas e Histología.</p>
+        </div>
+    </footer>
+
+    <!-- MODAL: REGISTRO DE ALUMNOS -->
+    <div id="assignment-modal" class="fixed inset-0 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-100 w-full max-w-md overflow-hidden transform scale-95 opacity-0 transition-all duration-300 flex flex-col" id="modal-container">
+            
+            <!-- Cabecera del Modal -->
+            <div class="p-5 bg-slate-50 border-b border-slate-100 relative">
+                <span class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 cursor-pointer" id="btn-modal-close">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </span>
+                <span class="inline-block px-2.5 py-1 bg-sky-50 text-sky-600 text-[10px] font-extrabold uppercase rounded-full mb-2 tracking-wider" id="modal-badge-category">CARDIOVASCULAR</span>
+                <h3 class="text-base font-bold text-slate-900" id="modal-pathology-title">Patología Seleccionada</h3>
+            </div>
+
+            <!-- Cuerpo del Formulario -->
+            <form id="assignment-form" class="p-5 space-y-4">
+                <input type="hidden" id="modal-pathology-id">
+                
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-user text-slate-400"></i> Estudiante 1
+                    </label>
+                    <input type="text" id="student-1" required placeholder="Nombre completo" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-user text-slate-400"></i> Estudiante 2
+                    </label>
+                    <input type="text" id="student-2" required placeholder="Nombre completo" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-graduation-cap text-slate-400"></i> Curso / Grupo / Sección
+                    </label>
+                    <input type="text" id="student-group" required placeholder="Ej: 3ro Medio B, Enfermería Sec 1" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all">
+                </div>
+
+                <div class="bg-amber-50 rounded-lg p-3 text-[11px] text-amber-700 flex items-start gap-2 border border-amber-100">
+                    <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
+                    <span>Al confirmar, este tema se asignará permanentemente a la pareja y quedará fuera de la ruleta de sorteo.</span>
+                </div>
+
+                <!-- Footer de Acciones del Modal -->
+                <div class="flex gap-2 pt-2">
+                    <button type="button" id="btn-modal-cancel" class="flex-1 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-bold rounded-lg transition-all border border-slate-200">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-all shadow-sm">
+                        Confirmar y Asignar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN GENÉRICA -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-100 w-full max-w-sm overflow-hidden transform scale-95 opacity-0 transition-all duration-300 flex flex-col" id="confirm-modal-container">
+            <div class="p-6 text-center">
+                <div class="w-12 h-12 bg-amber-50 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-3" id="confirm-modal-icon">
+                    <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-900 mb-1" id="confirm-modal-title">¿Confirmar Acción?</h3>
+                <p class="text-xs text-slate-500 leading-relaxed" id="confirm-modal-message">¿Estás seguro de realizar esta acción?</p>
+            </div>
+            <div class="flex border-t border-slate-100 bg-slate-50/50">
+                <button id="btn-confirm-cancel" class="flex-1 py-3.5 hover:bg-slate-100 text-slate-500 font-bold text-xs border-r border-slate-100 transition-colors">
+                    Cancelar
+                </button>
+                <button id="btn-confirm-execute" class="flex-1 py-3.5 hover:bg-rose-50 text-rose-600 font-bold text-xs transition-colors">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE COMPARTIR FLUIDO (CON OPCIÓN DE ARCHIVO OFFLINE PERFECTO PARA WHATSAPP) -->
+    <div id="share-modal" class="fixed inset-0 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-100 w-full max-w-lg overflow-hidden transform scale-95 opacity-0 transition-all duration-300 flex flex-col" id="share-modal-container">
+            <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-share-nodes text-indigo-600"></i> Compartir Actividad con Estudiantes
+                </h3>
+                <span class="text-slate-400 hover:text-slate-600 cursor-pointer" id="btn-share-modal-close">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </span>
+            </div>
+            <div class="p-6 space-y-5">
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    Dado que estás trabajando con un archivo local (<code class="bg-slate-100 px-1 py-0.5 rounded text-[10px]">file:///</code>), enviar un enlace web directo por WhatsApp no funcionará para tus alumnos. Elige el método más apropiado a continuación:
+                </p>
+
+                <!-- Método 1: Archivo Offline Descargable -->
+                <div class="border border-indigo-150 bg-indigo-50/30 rounded-xl p-4 space-y-3">
+                    <div class="flex items-start gap-2.5">
+                        <span class="p-1.5 bg-indigo-100 text-indigo-600 rounded-lg text-xs shrink-0"><i class="fa-solid fa-file-export"></i></span>
+                        <div>
+                            <h4 class="text-xs font-bold text-indigo-950">Método 1: Exportar Visor Alumnos (.HTML) — <span class="text-emerald-600">Recomendado</span></h4>
+                            <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                                Descarga una copia de esta aplicación con todos tus alumnos inscritos, notas y andamiajes grabados de forma permanente, y bloqueada en Modo Estudiante. <strong>Simplemente arrastra este archivo descargado al WhatsApp del curso</strong> para que los alumnos lo abran en sus computadoras o teléfonos, $100\%$ sin internet.
+                            </p>
+                        </div>
+                    </div>
+                    <button id="btn-download-offline-html" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs flex items-center justify-center gap-2 transition-all shadow-xs active:scale-[0.98]">
+                        <i class="fa-solid fa-file-arrow-down"></i> Descargar Visor Offline para WhatsApp
+                    </button>
+                </div>
+
+                <!-- Método 2: Enlace por URL -->
+                <div class="border border-slate-200 bg-slate-50/50 rounded-xl p-4 space-y-3">
+                    <div class="flex items-start gap-2.5">
+                        <span class="p-1.5 bg-slate-200 text-slate-600 rounded-lg text-xs shrink-0"><i class="fa-solid fa-link"></i></span>
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-950">Método 2: Enlace Web de Visualización</h4>
+                            <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                                Copia un enlace que incluye los datos encriptados en la URL. <strong>Úsalo únicamente si subiste este archivo .html a un servidor en internet</strong> (como GitHub Pages o un aula virtual). De lo contrario, los alumnos no podrán abrirlo.
+                            </p>
+                        </div>
+                    </div>
+                    <button id="btn-copy-web-link" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg text-xs flex items-center justify-center gap-2 transition-all shadow-xs active:scale-[0.98]">
+                        <i class="fa-solid fa-copy"></i> Copiar Enlace Web
+                    </button>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button id="btn-share-modal-cancel" class="px-4 py-2 bg-white border border-slate-200 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-50 transition-colors">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÓN DE MENSAJES PERSONALIZADOS (SIN ALERT) -->
+    <div id="toast-message" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 transform translate-y-20 opacity-0 transition-all duration-300">
+        <span id="toast-icon" class="text-teal-400"><i class="fa-solid fa-circle-info"></i></span>
+        <span id="toast-text" class="font-medium">Mensaje informativo</span>
+    </div>
+
+    <!-- SCRIPT DE CONTROL PRINCIPAL -->
+    <script>
+        // --- PARÁMETROS DE INYECCIÓN OFFLINE ---
+        // INJECT_START
+        const OFFLINE_GROUPS = null;
+        const FORCE_STUDENT_MODE = false;
+        // INJECT_END
+
+        // --- BASE DE DATOS LOCAL DE LAS 20 PATOLOGÍAS ---
+        const initialPathologies = [
+            { id: 1, name: "Hipertensión arterial", category: "Cardiovascular", desc: "Fuerza crónica y excesiva de la sangre contra las arterias, obligando al corazón a trabajar más." },
+            { id: 2, name: "Insuficiencia cardiaca", category: "Cardiovascular", desc: "Incapacidad del corazón para bombear sangre en volúmenes adecuados para las demandas del cuerpo." },
+            { id: 3, name: "Cardiopatía isquémica", category: "Cardiovascular", desc: "Reducción del flujo sanguíneo al músculo cardiaco por estrechamiento de las arterias coronarias." },
+            { id: 4, name: "Infarto agudo de miocardio", category: "Cardiovascular", desc: "Necrosis o muerte celular de parte del músculo cardiaco por obstrucción de una arteria." },
+            { id: 5, name: "Arritmia cardiaca", category: "Cardiovascular", desc: "Alteración del ritmo o frecuencia de los latidos del corazón de manera irregular." },
+            { id: 6, name: "Endocarditis", category: "Cardiovascular", desc: "Infección de la membrana interna del corazón (endocardio) que suele dañar sus válvulas." },
+            { id: 7, name: "Pericarditis", category: "Cardiovascular", desc: "Inflamación del pericardio, la estructura membranosa que envuelve y protege al corazón." },
+            { id: 8, name: "Valvulopatía aórtica", category: "Cardiovascular", desc: "Disfunción de la válvula aorta (estenosis o insuficiencia) afectando la salida de sangre del ventrículo izquierdo." },
+            { id: 9, name: "Miocardiopatía dilatada", category: "Cardiovascular", desc: "Enfermedad muscular donde los ventrículos se agrandan y debilitan, reduciendo drásticamente el bombeo." },
+            { id: 10, name: "Aterosclerosis", category: "Cardiovascular", desc: "Acumulación de grasa y colesterol en arterias, que restringe el flujo de sangre y endurece vasos." },
+            { id: 11, name: "Asma bronquial", category: "Respiratorio", desc: "Inflamación y estrechamiento crónico y reversible de las vías respiratorias que dificulta respirar." },
+            { id: 12, name: "EPOC", category: "Respiratorio", desc: "Enfermedad pulmonar obstructiva crónica irreversible, con limitación persistentemente anormal de flujo aéreo." },
+            { id: 13, name: "Neumonía", category: "Respiratorio", desc: "Infección aguda que inflama los alvéolos pulmonares llenándolos de secreciones fluidas o pus." },
+            { id: 14, name: "Bronquitis aguda", category: "Respiratorio", desc: "Inflamación transitoria de la mucosa bronquial, comúnmente viral, con accesos de tos." },
+            { id: 15, name: "Enfisema pulmonar", category: "Respiratorio", desc: "Destrucción irreversible de las paredes alveolares, restando superficie de intercambio gaseoso." },
+            { id: 16, name: "Fibrosis pulmonar", category: "Respiratorio", desc: "Cicatrización y endurecimiento de tejido de soporte alveolar que resta elasticidad al pulmón." },
+            { id: 17, name: "Tromboembolismo pulmonar", category: "Respiratorio", desc: "Obstrucción de arterias pulmonares por un coágulo migrado comúnmente desde miembros inferiores." },
+            { id: 18, name: "Atelectasia", category: "Respiratorio", desc: "Colapso o pérdida de volumen parcial/completo de un pulmón al vaciarse de aire los alvéolos." },
+            { id: 19, name: "Edema pulmonar", category: "Respiratorio", desc: "Acumulación de líquido seroso en los pulmones, gatillado usualmente por falla cardiaca izquierda." },
+            { id: 20, name: "Pleuresía", category: "Respiratorio", desc: "Inflamación de las capas pleurales que envuelven los pulmones, provocando un dolor punzante al toser." }
+        ];
+
+        // --- PAUTA DE EVALUACIÓN: CRITERIOS (7 Criterios, Max 28 puntos) ---
+        const rubricCriteria = [
+            { id: "crit-invest", name: "1. Investigación Previa", desc: "Calidad de información recolectada sobre fisiopatología, clínica, síntomas y tratamiento." },
+            { id: "crit-clarity", name: "2. Claridad y Vocabulario", desc: "Fluidez expositiva, articulación de ideas y manejo adecuado de la terminología científica/médica." },
+            { id: "crit-resources", name: "3. Recursos Visuales", desc: "Apoyo audiovisual (esquemas, diapositivas, infografías) legible, técnico y didáctico." },
+            { id: "crit-coord", name: "4. Trabajo en Equipo", desc: "Interacción coordinada entre la pareja, distribución justa de turnos y del uso del tiempo." },
+            { id: "crit-mastery", name: "5. Dominio del Tema", desc: "Solvencia al profundizar y razonar sobre los contenidos clínicos específicos expuestos." },
+            { id: "crit-structure", name: "6. Estructura y Tiempo", desc: "Coherencia de la introducción, desarrollo y conclusión, respetando el límite cronometrado." },
+            { id: "crit-qa", name: "7. Ronda de Preguntas", desc: "Capacidad del equipo para responder con fundamentación las dudas planteadas por el docente y la audiencia." }
+        ];
+
+        // --- BASE DE DATOS DE ANDAMIAJE DE TRABAJO GRUPAL (SCAFFOLDING) ---
+        const scaffoldingData = {
+            1: {
+                normalHist: "Las arterias normales poseen una túnica íntima elástica y un endotelio continuo que regula el tono muscular vascular mediante óxido nítrico.",
+                pathChange: "Hipertrofia de las células musculares lisas de la túnica media, acumulación de colágeno y pérdida de la distensibilidad, elevando la resistencia periférica.",
+                questions: ["¿Cuáles son los mecanismos fisiológicos de corto y largo plazo que regulan la presión arterial sistémica?", "Explique el rol del Sistema Renina-Angiotensina-Aldosterona (SRAA) en la génesis de esta patología.", "¿Por qué se denomina 'enemigo silencioso' y qué órganos blanco sufren mayor daño?", "Mencione 3 tratamientos farmacológicos de primera línea y su diana fisiológica."],
+                slides: ["Introducción y definición epidemiológica.", "Anatomía y regulación normal de la presión sanguínea.", "Fisiopatología: Remodelado vascular y SRAA.", "Manifestaciones clínicas y daño de órganos blanco.", "Tratamientos preventivos y farmacoterapia.", "Conclusiones y ronda de preguntas."],
+                searchTerm: "Hypertension physiology AND vascular remodeling"
+            },
+            2: {
+                normalHist: "Los cardiomiocitos normales tienen una estructura estriada rica en mitocondrias, interconectados mediante discos intercalares para la contracción coordinada.",
+                pathChange: "Dilatación o hipertrofia patológica del ventrículo, pérdida de miofibrillas y sustitución por tejido fibroso de cicatrización que frena el bombeo efectivo.",
+                questions: ["Diferencie la insuficiencia cardiaca con fracción de eyección preservada (diastólica) de la reducida (sistólica).", "Qué mecanismos compensatorios activa el cuerpo humano ante el bajo gasto cardiaco y por qué resultan perjudiciales a largo plazo?", "Describa los síntomas característicos del fallo del lado derecho vs fallo del lado izquierdo.", "¿Cuál es el rol de los péptidos natriuréticos (ANP y BNP) como biomarcadores?"],
+                slides: ["Definición y clasificación de la insuficiencia cardiaca.", "Mecanismos contráctiles normales del miocardio.", "Fisiopatología: Sistólica vs Diastólica y compensaciones.", "Sintomatología clínica diferenciada (Derecha vs Izquierda).", "Diagnóstico (Ecocardiograma, BNP) y tratamiento.", "Preguntas y cierre."],
+                searchTerm: "Heart failure pathophysiology AND myocardial remodeling"
+            },
+            3: {
+                normalHist: "Las arterias coronarias poseen una íntima delgada y lisa que facilita el libre flujo sanguíneo constante para suplir las altas demandas de oxígeno del miocardio.",
+                pathChange: "Formación progresiva de placas ateromatosas en la túnica íntima coronaria, limitando físicamente el lumen arterial y reduciendo la perfusión.",
+                questions: ["¿Qué diferencia la angina de pecho estable de la inestable desde el punto de vista fisiopatológico?", "Explique la cascada isquémica que sufre el cardiomiocito al ser privado de oxígeno.", "¿Cuáles son los principales factores de riesgo modificables y no modificables que aceleran este proceso?", "Describa en qué consiste una angiografía coronaria y una angioplastia."],
+                slides: ["Definición de cardiopatía isquémica y angina.", "Anatomía del árbol arterial coronario.", "Fisiopatología de la isquemia miocárdica (Demanda vs Aporte).", "Clínica y clasificación de anginas.", "Técnicas de revascularización y prevención.", "Ronda de preguntas."],
+                searchTerm: "Myocardial ischemia pathology AND coronary stenosis"
+            },
+            4: {
+                normalHist: "El miocardio es un tejido muscular estriado involuntario altamente vascularizado, diseñado para contracciones rítmicas ininterrumpidas.",
+                pathChange: "Rotura de placa ateromatosa con trombosis aguda, oclusión completa del vaso y necrosis coagulativa del miocardio con posterior infiltrado neutrofílico.",
+                questions: ["¿Qué eventos histológicos y moleculares ocurren en el tejido miocárdico en las primeras 24 horas posinfarto?", "Explique por qué se elevan las troponinas T e I en sangre y su relevancia clínica diagnóstica.", "Describa las diferencias electrocardiográficas entre un infarto con elevación del segmento ST (IAMCEST) y uno sin elevación (IAMSEST).", "¿Qué es la 'ventana terapéutica' y por qué el tiempo es oro en la reperfusión coronaria?"],
+                slides: ["Definición y epidemiología del IAM.", "Histología y muerte celular por necrosis isquémica.", "Electrocardiografía y biomarcadores diagnósticos.", "Síntomas típicos e identificación temprana de alarmas.", "Terapias de reperfusión (Fibrinolisis e Intervencionismo).", "Síntesis final."],
+                searchTerm: "Myocardial infarction pathology AND necrosis troponin"
+            },
+            5: {
+                normalHist: "El sistema cardionector cardiaco está compuesto por células musculares modificadas (nodos SA, AV y Haz de His) capaces de despolarizarse automáticamente de forma ordenadamente secuencial.",
+                pathChange: "Bloqueos de conducción o presencia de focos ectópicos de despolarización debido a fibrosis o isquemia, rompiendo la sincronía aurículo-ventricular.",
+                questions: ["Explique el potencial de acción normal de las células del nodo sinoauricular frente a los cardiomiocitos de trabajo.", "¿Qué es un mecanismo de reentrada eléctrica y cómo gatilla una taquicardia?", "Describa las consecuencias hemodinámicas de la fibrilación auricular en comparación con la fibrilación ventricular (emergencia).", "¿Cómo funciona un marcapasos artificial y en qué casos está indicado?"],
+                slides: ["Introducción y espectro de las arritmias.", "Fisiología del sistema de conducción eléctrica del corazón.", "Clasificación electrocardiográfica (Taqui, Bradi y Fibrilaciones).", "Fisiopatología celular de los impulsos ectópicos.", "Tratamientos: Antiarrítmicos, cardioversión y marcapasos.", "Sesión de preguntas."],
+                searchTerm: "Cardiac arrhythmia electrophysiology AND reentry mechanism"
+            },
+            6: {
+                normalHist: "El endocardio consiste en una capa delgada de células endoteliales poligonales y planas apoyadas en tejido conectivo laxo que reviste las cavidades y válvulas.",
+                pathChange: "Formación de vegetaciones constituidas por fibrina, plaquetas y microcolonias bacterianas en las valvas, que erosionan el tejido valvular valvular normal.",
+                questions: ["¿Cómo predisponen las lesiones previas del endotelio valvular a la colonización bacteriana?", "Mencione los 2 patógenos bacterianos más comúnmente aislados en endocarditis infecciosa.", "¿Qué son los fenómenos embólicos y qué consecuencias sistémicas tienen las vegetaciones desprendidas?", "Explique la importancia de los criterios de Duke modificados en el diagnóstico clínico."],
+                slides: ["Endocarditis: Concepto, etiología infecciosa y no infecciosa.", "Anatomía e histología de las válvulas cardiacas sanas.", "Fisiopatología: La vegetación, daño endotelial y agregación plaquetaria.", "Manifestaciones clínicas y complicaciones sistémicas.", "Diagnóstico (Ecocardiograma, Hemocultivos) y antibióticos.", "Preguntas."],
+                searchTerm: "Infective endocarditis pathophysiology AND valve vegetation"
+            },
+            7: {
+                normalHist: "El pericardio tiene una capa fibrosa externa y una capa serosa interna (hojas parietal y visceral) separadas por una película de líquido lubricante transudado.",
+                pathChange: "Infiltración inflamatoria de neutrófilos o linfocitos con depósito de fibrina en la cavidad pericárdica, lo que produce fricción mecánica.",
+                questions: ["¿Cuáles son las causas no infecciosas comunes de pericarditis (autoinmunes, metabólicas u oncológicas)?", "Describa qué es el 'roce pericárdico' y cómo se detecta en el examen físico.", "Fisiopatológicamente, ¿cómo evoluciona una pericarditis simple hacia un 'taponamiento cardiaco'?", "¿Cuál es el tratamiento de primera línea para aliviar el dolor de pecho y la inflamación?"],
+                slides: ["Definición y clasificación de la pericarditis.", "Estructura histológica normal de las capas del pericardio.", "Fisiopatología: Exudación de fibrina y acumulación de líquido.", "Manifestaciones clínicas (Dolor pleurítico, roce pericárdico).", "Complicación crítica: Taponamiento cardiaco y pericardiocentesis.", "Conclusión."],
+                searchTerm: "Pericarditis pathophysiology AND cardiac tamponade"
+            },
+            8: {
+                normalHist: "La válvula aórtica normal tiene tres valvas semilunares avasculares, extremadamente delgadas y flexibles formadas por tejido conectivo colágeno.",
+                pathChange: "Calcificación distrófica, fibrosis y fusión de las comisuras valvulares que restringen mecánicamente su apertura o causan cierre incompleto.",
+                questions: ["Explique la sobrecarga de presión que sufre el ventrículo izquierdo ante una estenosis aórtica grave.", "¿Qué cambios histológicos compensatorios experimenta el miocardio ventricular izquierdo bajo este estrés crónico?", "Describa la tríada sintomática clásica de la estenosis aórtica (Síncope, Angina, Disnea).", "Diferencie entre una prótesis valvular mecánica y una biológica."],
+                slides: ["Generalidades de las valvulopatías y válvula aórtica.", "Histología y mecánica de apertura valvular normal.", "Estenosis vs Insuficiencia aórtica: Mecanismos fisiopatológicos.", "Remodelado concéntrico del ventrículo izquierdo.", "Clínica, auscultación de soplos e intervenciones quirúrgicas (TAVI).", "Preguntas."],
+                searchTerm: "Aortic stenosis pathophysiology AND left ventricular hypertrophy"
+            },
+            9: {
+                normalHist: "Los sarcómeros dentro del miocardio normal poseen un alineamiento estricto que permite el solapamiento óptimo de actina y miosina (Ley de Frank-Starling).",
+                pathChange: "Adelgazamiento extremo de las paredes ventriculares, elongación anómala de los miocitos, pérdida de la elasticidad pasiva e hipertrofia excéntrica.",
+                questions: ["¿Cuáles son las causas genéticas e idiopáticas más relevantes que desencadenan la dilatación de las cavidades cardiacas?", "¿Cómo se altera la relación tensión-longitud miocárdica (Frank-Starling) en un ventrículo dilatado?", "Describa el impacto de esta dilatación sobre la geometría de las válvulas auriculoventriculares (insuficiencia mitral funcional).", "Mencione qué dispositivos mecánicos de asistencia circulatoria existen para estos pacientes."],
+                slides: ["Miocardiopatía dilatada: Concepto y etiología multi-factorial.", "Histología normal del sarcómero e interacción contráctil.", "Fisiopatología: Dilatación ventricular y fallo sistólico severo.", "Efecto retrogrado en las válvulas y congestión periférica.", "Opciones avanzadas: Asistencia ventricular y trasplante cardiaco.", "Debate de cierre."],
+                searchTerm: "Dilated cardiomyopathy pathology AND Frank Starling mechanism"
+            },
+            10: {
+                normalHist: "El endotelio arterial normal es una barrera selectiva y antitrombótica lisa que evita la adherencia celular y la acumulación lipídica.",
+                pathChange: "Disfunción endotelial, migración de LDL al espacio subendotelial, oxidación lipídica, captación por macrófagos (células espumosas) y formación de un núcleo necrótico.",
+                questions: ["Detalle los pasos celulares desde la 'disfunción endotelial' primaria hasta la consolidación del ateroma fibroso.", "¿Qué papel juegan las metaloproteinasas de matriz en la inestabilidad y rotura de la placa aterosclerótica?", "¿Por qué la aterosclerosis es considerada una enfermedad inflamatoria crónica inmunomediada?", "Explique cómo actúan las estatinas a nivel bioquímico para estabilizar las placas."],
+                slides: ["Aterosclerosis: Epidemiología global y definición.", "Estructura histológica normal de las arterias musculares y elásticas.", "Fisiopatología: Disfunción endotelial, lípidos oxidados y células espumosas.", "Evolución histológica: Estría grasa, placa estable vs inestable.", "Consecuencias clínicas sistémicas y de estabilización.", "Ronda de preguntas."],
+                searchTerm: "Atherosclerosis pathophysiology AND endothelial dysfunction foam cells"
+            },
+            11: {
+                normalHist: "Los bronquios normales presentan epitelio respiratorio pseudoestratificado ciliado, lámina propia delgada con escaso músculo liso y glándulas mucosas normales.",
+                pathChange: "Hipertrofia del músculo liso bronquial, descamación epitelial, infiltrado eosinofílico masivo, hipersecreción de moco espeso y engrosamiento de la membrana basal.",
+                questions: ["Describa la cascada inmunológica mediada por linfocitos Th2, IgE y mastocitos que desencadena la broncoconstricción.", "¿Por qué el asma se define como una limitación al flujo aéreo 'reversible' a diferencia de la EPOC?", "Explique la diferencia entre los fármacos de rescate (SABA) y los de control diario (Corticoides).", "¿Qué es la remodelación de la vía aérea en pacientes asmáticos crónicos no controlados?"],
+                slides: ["Definición de asma, factores desencadenantes y alergia.", "Histología del bronquio y vía aérea conductora normal.", "Inmunopatología: Th2, IgE, degranulación de mastocitos e histamina.", "Fisiopatología: Broncoespasmo, edema de mucosa y tapones de moco.", "Farmacología respiratoria: SABA vs LABA y corticoides.", "Preguntas."],
+                searchTerm: "Asthma pathophysiology AND airway remodeling eosinophils"
+            },
+            12: {
+                normalHist: "Los bronquiolos sanos no tienen cartílago pero se sostienen abiertos gracias a la tracción elástica de los tabiques alveolares que los rodean.",
+                pathChange: "Hiperplasia de células caliciformes en bronquiolos, metaplasia escamosa, taponamiento por moco, remodelado fibrótico de vías aéreas pequeñas e infiltrado neutrofílico.",
+                questions: ["Diferencie la fisiopatología de la bronquitis crónica (obstrucción mucosa) frente al enfisema (pérdida de elasticidad alveolar).", "¿Por qué la EPOC se considera una limitación al flujo aéreo irreversible y progresiva?", "Explique la relación entre el humo del tabaco, el desequilibrio proteasa-antiproteasa y el estrés oxidativo.", "¿Qué es el 'atrapamiento aéreo' y cómo conduce a la hiperinsuflación pulmonar en estos pacientes?"],
+                slides: ["Definición de EPOC y asociación epidemiológica al tabaco.", "Estructura normal del bronquiolo terminal y respiratorio.", "Bronquitis crónica vs Enfisema pulmonar: Caminos fisiopatológicos.", "Mecanismo de atrapamiento aéreo e hiperinsuflación.", "Clínica (Soplador rosado vs Abotagado azul) y espirometría.", "Conclusión."],
+                searchTerm: "COPD pathophysiology AND chronic bronchitis protease antiprotease"
+            },
+            13: {
+                normalHist: "Los alvéolos sanos están libres de líquido, revestidos por neumocitos tipo I delgados para la difusión de gases y neumocitos tipo II productores de surfactante.",
+                pathChange: "Ocupación alveolar por un exudado inflamatorio rico en neutrófilos, eritrocitos, bacterias y detritos celulares, bloqueando la transferencia de oxígeno.",
+                questions: ["Describa las 4 fases patológicas clásicas de la neumonía lobar (Congestión, Hepatización roja, Hepatización gris, Resolución).", "¿Cómo altera el exudado alveolar la relación ventilación/perfusión (V/Q) y por qué causa hipoxemia severa?", "Diferencie los criterios radiológicos e histológicos entre una neumonía lobar y una bronconeumonía.", "Explique por qué el surfactante pulmonar se inactiva ante la inflamación."],
+                slides: ["Neumonía: Definición, clasificación (Adquirida en comunidad vs Nosocomial).", "Anatomía funcional del alvéolo y la membrana alvéolo-capilar normal.", "Etapas patológicas de la neumonía: De congestión a resolución.", "Efecto Shunt: Alteración de la relación V/Q e hipoxemia.", "Hallazgos radiológicos, auscultación pulmonar y antibióticos.", "Preguntas."],
+                searchTerm: "Lobar pneumonia pathology AND alveolar exudate V Q mismatch"
+            },
+            14: {
+                normalHist: "La tráquea y los bronquios principales están cubiertos de epitelio ciliado que moviliza activamente la capa de moco hacia la faringe (escalera mucociliar).",
+                pathChange: "Descamación focal de las células ciliadas, edema de la submucosa e infiltración linfocitaria con hipersecreción de moco reactiva transitoria.",
+                questions: ["¿Cuáles son los agentes etiológicos virales más frecuentes que desencadenan la bronquitis aguda?", "Describa el mecanismo reflejo de la tos y su propósito defensivo durante este cuadro inflamatorio.", "¿Por qué no se recomienda el uso rutinario de antibióticos para tratar la bronquitis aguda simple?", "¿En qué condiciones clínicas este cuadro puede progresar a una neumonía de riesgo?"],
+                slides: ["Bronquitis aguda: Concepto, prevalencia estacional y virus comunes.", "Mecanismo normal de depuración mucociliar pulmonar.", "Fisiopatología: Inflamación transitoria y descamación epitelial.", "La tos: Mecánica refleja y su valor semiológico.", "Manejo sintomático no antibiótico y banderas rojas de neumonía.", "Cierre."],
+                searchTerm: "Acute bronchitis pathophysiology AND mucociliary clearance"
+            },
+            15: {
+                normalHist: "La red de elastina y colágeno alveolar mantiene la arquitectura en panal de abeja del pulmón, permitiendo su retroceso elástico pasivo durante la espiración.",
+                pathChange: "Destrucción enzimática de los tabiques interalveolares con fusión de espacios aéreos pequeños en sacos gigantescos disfuncionales (bulas), sin fibrosis.",
+                questions: ["Explique la deficiencia congénita de Alfa-1-Antitripsina y cómo provoca enfisema panacinar prematuro.", "Fisiológicamente, ¿por qué la pérdida del retroceso elástico pulmonar causa el colapso de las vías aéreas en la espiración?", "¿Qué efectos tiene el enfisema sobre la superficie capilar disponible para el intercambio gaseoso y la capacidad de difusión de CO?", "Describa el origen anatómico del tórax en tonel."],
+                slides: ["Enfisema: Clasificación estructural (Centroacinar vs Panacinar).", "Fisiología de la elasticidad pulmonar y elastase neutrofílica.", "Fisiopatología: Destrucción del septo alveolar y atrapamiento elástico.", "Efectos hemodinámicos: Destrucción capilar e hipertensión pulmonar.", "Signos característicos: Disnea progresiva y tórax en tonel.", "Ronda de preguntas."],
+                searchTerm: "Pulmonary emphysema pathology AND alpha 1 antitrypsin deficiency"
+            },
+            16: {
+                normalHist: "El intersticio pulmonar es una lámina basal virtualmente inexistente entre la célula alveolar y la endotelial, permitiendo una difusión de gases instantánea.",
+                pathChange: "Proliferación descontrolada de miofibroblastos con depósito masivo de colágeno denso aberrante en el intersticio alveolar, destruyendo los capilares.",
+                questions: ["¿Cómo altera el depósito masivo de colágeno intersticial la ley de difusión de Fick?", "¿Por qué los pulmones de pacientes con fibrosis se vuelven rígidos (disminución drástica de la distensibilidad o 'compliance' pulmonar)?", "Describa los cambios microscópicos conocidos clásicamente como pulmón en 'panal de abeja' o 'honeycombing'.", "Explique por qué estos pacientes desarrollan hipoxia severa con el ejercicio."],
+                slides: ["Fibrosis pulmonar: Generalidades y formas idiopáticas.", "La membrana respiratoria normal y ley de difusión de Fick.", "Fisiopatología: Microlesiones alveolares, fibroblastos y colágeno.", "Efecto biomecánico: Rigidez pulmonar y alteración restrictiva.", "Manifestaciones clínicas (Estertores tipo velcro, acropaquia).", "Sesión de preguntas."],
+                searchTerm: "Pulmonary fibrosis pathology AND lung compliance"
+            },
+            17: {
+                normalHist: "El lecho arterial pulmonar normal es de baja presión y alta capacitancia, recibiendo la totalidad del gasto cardiaco derecho de manera pasiva y libre.",
+                pathChange: "Oclusion física de una barra de la arteria pulmonar por un trombo, deteniendo la perfusión a un área del pulmón que sigue estando ventilada.",
+                questions: ["Explique los 3 componentes de la Tríada de Virchow que predisponen a la formación del trombo original.", "¿Qué es 'espacio muerto' (V/Q infinito) y cómo afecta el intercambio de gases?", "Describa las consecuencias cardiacas agudas del TEP en el ventrículo derecho (Cor pulmonale agudo).", "¿Cuál es el rol de la angiografía por TC de tórax y los niveles de dímero D en urgencias?"],
+                slides: ["Tromboembolismo Pulmonar (TEP): Concepto de urgencia médica.", "La circulación pulmonar normal de bajas presiones.", "Fisiopatología: Obstrucción mecánica, aumento de espacio muerto.", "Sobrecarga del ventrículo derecho y fallo cardiaco congestivo.", "Diagnóstico rápido (TC, Dímero D) y terapias anticoagulantes.", "Preguntas."],
+                searchTerm: "Pulmonary embolism pathophysiology AND Virchow triad dead space"
+            },
+            18: {
+                normalHist: "Los alvéolos se mantienen abiertos y esféricos gracias a la tensión superficial balanceada por el surfactante secretado por los neumocitos tipo II.",
+                pathChange: "Pérdida local de volumen alveolar por reabsorción de aire bloqueado, compresión pleural extrínseca o déficit de surfactante, causando colapso del tejido.",
+                questions: ["Diferencie la atelectasia obstructiva (o por reabsorción) de la atelectasia por compresión externa.", "¿Cómo incide la falta de surfactante pulmonar (ej. en prematuros) en la estabilidad alveolar e inducción de colapso?", "Describa los cambios mecánicos que sufre el mediastino y diafragma ante una atelectasia masiva unilateral.", "Mencione 3 maniobras de fisioterapia respiratoria diseñadas para reclutar alvéolos colapsados."],
+                slides: ["Atelectasia: Concepto, causas generales y subtipos.", "Mecánica de apertura alveolar y ley de Laplace.", "Fisiopatología: Colapso tisular and reabsorción de gases.", "Desplazamiento anatómico mediastínico y repercusión ventilatoria.", "Prevención postquirúrgica y técnicas de reexpansión alveolar.", "Conclusión."],
+                searchTerm: "Pulmonary atelectasis pathology AND surfactant law of laplace"
+            },
+            19: {
+                normalHist: "El equilibrio de Starling mantiene los alvéolos secos, drenando mínimas fugas de líquido intersticial a través de un sistema linfático pulmonar eficiente.",
+                pathChange: "Aumento crítico de la presión hidrostática capilar pulmonar o de la permeabilidad alvéolo-capilar, inundando el espacio de intercambio aéreo.",
+                questions: ["Explique detalladamente la Ecuación de Starling y los factores que rompen su equilibrio para verter líquido al alvéolo.", "¿Qué diferencia el edema pulmonar cardiogénico (falla izquierda) del no cardiogénico (distrés respiratorio agudo)?", "¿Por qué estos pacientes sufren de ortopnea intensa (disnea al acostarse boca arriba)?", "Describa la expectoración clásica rosada y espumosa desde el punto de vista histológico."],
+                slides: ["Edema pulmonar: Definición y clasificación etiológica.", "Fisiología del líquido pulmonar y fuerzas de Starling.", "Fisiopatología: Congestión venosa pulmonar y trasudado alveolar.", "Impacto clínico: Disnea paroxística nocturna y ortopnea.", "Tratamientos diuréticos e interrupción de la sobrecarga de volumen.", "Sesión de preguntas."],
+                searchTerm: "Pulmonary edema pathophysiology AND Starling forces cardiogenic"
+            },
+            20: {
+                normalHist: "La pleura parietal y visceral están revestidas por una capa monocapa de células mesoteliales que secretan una fina película lubricante de líquido pleural libre de células.",
+                pathChange: "Infiltrado inflamatorio agudo del mesotelio pleural, acumulación de fibrina y rozamiento doloroso directo entre ambas hojas pleurales desprovistas de lubricación.",
+                questions: ["¿Cómo se produce el 'roce pleural' doloroso y en qué fase del ciclo respiratorio se vuelve intolerable para el paciente?", "Diferencie un derrame pleural trasudado de uno exudado basándose en los criterios de Light.", "¿Qué microorganismos infeiciosos o procesos autoinmunes (Lupus, Artritis) son gatillantes comunes?", "¿En qué consiste la técnica diagnóstica y terapéutica de la toracocentesis?"],
+                slides: ["Pleuresía y derrame pleural: Definición e interrelación.", "Estructura histológica normal de las membranas pleuro-pulmonares.", "Fisiopatología: Inflamación mesotelial, fibrina y producción de líquido.", "Manifestaciones clínicas (Dolor pleurítico cortante, roce pleural).", "Diagnóstico por criterios de Light y toracocentesis evacuadora.", "Cierre final de la ronda."],
+                searchTerm: "Pleurisy pathophysiology AND pleural effusion Light criteria"
+            }
+        };
+
+        // --- ESTADO GENERAL ---
+        let pathologies = [];
+        let groups = [];
+        let activeTab = "catalog"; // "catalog", "groups", "scaffolding" o "evaluation"
+        let activeFilter = "all"; // "all", "Cardiovascular", "Respiratorio", "disponibles"
+        let searchQuery = "";
+
+        // --- ESTADO DE COMPARTIR Y LECTURA ---
+        let isStudentMode = false;
+
+        // --- ESTADO DE LA RULETA DE TEMAS ---
+        let isSpinning = false;
+        let startAngle = 0;
+        let spinTime = 0;
+        let spinTimeTotal = 0;
+        let ctx = null;
+        let confirmCallback = null; // Callback del diálogo de confirmación personalizado
+
+        // --- ESTADO DEL CRONÓMETRO ---
+        let timerInterval = null;
+        let timerSecondsRemaining = 300; // 5 minutos por defecto
+        let timerDurationTotal = 300;
+        let isTimerRunning = false;
+
+        // --- ESTADO DEL SORTEADOR DE TURNOS ---
+        let isSortingTurns = false;
+
+        // Paleta de colores para la ruleta
+        const wheelColors = [
+            "#0ea5e9", "#06b6d4", "#14b8a6", "#10b981", "#3b82f6", 
+            "#4f46e5", "#6366f1", "#8b5cf6", "#a855f7", "#d946ef",
+            "#ec4899", "#f43f5e", "#ff2e63", "#ff6b6b", "#4ecdc4",
+            "#1bc5bd", "#3699ff", "#00204a", "#155263", "#ff6f3c"
+        ];
+
+        // --- ENCODERS SEGUROS PARA COMPARTIR EN URL (UTF-8) ---
+        function utf8_to_b64(str) {
+            return window.btoa(unescape(encodeURIComponent(str)));
+        }
+        function b64_to_utf8(str) {
+            return decodeURIComponent(escape(window.atob(str)));
+        }
+
+        // --- INICIALIZADOR AL CARGAR ---
+        window.addEventListener('DOMContentLoaded', () => {
+            try {
+                if (OFFLINE_GROUPS !== null) {
+                    // Inyectar datos directamente desde el HTML estático exportado
+                    groups = OFFLINE_GROUPS;
+                    isStudentMode = FORCE_STUDENT_MODE;
+                    
+                    pathologies = initialPathologies.map(p => {
+                        const found = groups.find(g => g.pathologyId === p.id);
+                        return {
+                            ...p,
+                            assigned: !!found
+                        };
+                    });
+                } else {
+                    // Siguiente fallback: Verificar si viene por Query Parameter (?share=...)
+                    checkShareLink();
+                    if (!isStudentMode) {
+                        loadFromLocalStorage();
+                    }
+                }
+
+                initCanvas();
+                renderCatalog();
+                renderGroups();
+                updateCounters();
+                setupEventListeners();
+                populateRubricGroups();
+                populateScaffoldingSelector();
+                initTurnSorter();
+                
+                // Forzar el inicio en la pestaña del catálogo de forma limpia
+                switchTab("catalog");
+
+                // Si detecta Modo Estudiante, aplicar restricciones visuales
+                if (isStudentMode) {
+                    applyStudentModeUI();
+                }
+            } catch (err) {
+                console.error("Error crítico durante la carga de inicialización:", err);
+            }
+        });
+
+        // --- COMPROBACIÓN DE ENLACE DE COMPARTIR ---
+        function checkShareLink() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const shareData = urlParams.get('share');
+            if (shareData) {
+                try {
+                    const decoded = b64_to_utf8(shareData);
+                    const parsed = JSON.parse(decoded);
+                    if (Array.isArray(parsed)) {
+                        groups = parsed;
+                        isStudentMode = true;
+                        
+                        pathologies = initialPathologies.map(p => {
+                            const found = groups.find(g => g.pathologyId === p.id);
+                            return {
+                                ...p,
+                                assigned: !!found
+                            };
+                        });
+                    }
+                } catch (e) {
+                    console.error("Error al decodificar datos compartidos:", e);
+                    showToast("El enlace de compartir está dañado o es inválido.", "error");
+                }
+            }
+        }
+
+        // --- PERSISTENCIA LOCAL ---
+        function loadFromLocalStorage() {
+            if (isStudentMode) return;
+            const savedPathologies = localStorage.getItem('pathologies_db');
+            const savedGroups = localStorage.getItem('groups_db');
+
+            if (savedPathologies) {
+                pathologies = JSON.parse(savedPathologies);
+            } else {
+                pathologies = initialPathologies.map(p => ({ ...p, assigned: false, assignedTo: null }));
+                saveToLocalStorage();
+            }
+
+            if (savedGroups) {
+                groups = JSON.parse(savedGroups);
+            } else {
+                groups = [];
+                saveToLocalStorage();
+            }
+        }
+
+        function saveToLocalStorage() {
+            if (isStudentMode) return;
+            localStorage.setItem('pathologies_db', JSON.stringify(pathologies));
+            localStorage.setItem('groups_db', JSON.stringify(groups));
+        }
+
+        // --- SETUP DE EVENTOS ---
+        function setupEventListeners() {
+            try {
+                // Buscador
+                const searchInput = document.getElementById('catalog-search');
+                if (searchInput) {
+                    searchInput.addEventListener('input', (e) => {
+                        searchQuery = e.target.value.toLowerCase().trim();
+                        renderCatalog();
+                    });
+                }
+
+                // Filtros de categoría
+                const filters = [
+                    { id: 'filter-all', value: 'all' },
+                    { id: 'filter-cardio', value: 'Cardiovascular' },
+                    { id: 'filter-resp', value: 'Respiratorio' },
+                    { id: 'filter-dispo', value: 'disponibles' }
+                ];
+
+                filters.forEach(item => {
+                    const element = document.getElementById(item.id);
+                    if (element) {
+                        element.addEventListener('click', () => {
+                            filters.forEach(f => {
+                                const fEl = document.getElementById(f.id);
+                                if (fEl) fEl.classList.remove('active-filter', 'bg-slate-900', 'text-white', 'text-slate-700');
+                            });
+                            filters.forEach(f => {
+                                const fEl = document.getElementById(f.id);
+                                if (fEl) fEl.classList.add('bg-white', 'text-slate-500');
+                            });
+                            
+                            const btn = document.getElementById(item.id);
+                            if (btn) {
+                                btn.classList.add('bg-slate-900', 'text-white');
+                                btn.classList.remove('bg-white', 'text-slate-500');
+                            }
+
+                            activeFilter = item.value;
+                            renderCatalog();
+                        });
+                    }
+                });
+
+                // Pestañas
+                const tabBtnCatalog = document.getElementById('tab-btn-catalog');
+                const tabBtnGroups = document.getElementById('tab-btn-groups');
+                const tabBtnScaffolding = document.getElementById('tab-btn-scaffolding');
+                const tabBtnEvaluation = document.getElementById('tab-btn-evaluation');
+
+                if (tabBtnCatalog) tabBtnCatalog.addEventListener('click', () => switchTab("catalog"));
+                if (tabBtnGroups) tabBtnGroups.addEventListener('click', () => switchTab("groups"));
+                if (tabBtnScaffolding) tabBtnScaffolding.addEventListener('click', () => switchTab("scaffolding"));
+                if (tabBtnEvaluation) tabBtnEvaluation.addEventListener('click', () => switchTab("evaluation"));
+
+                // Botones de giro de ruleta de temas
+                const btnSpin = document.getElementById('btn-spin');
+                if (btnSpin) btnSpin.addEventListener('click', spinWheel);
+                const btnSpinCenter = document.getElementById('btn-spin-center');
+                if (btnSpinCenter) btnSpinCenter.addEventListener('click', spinWheel);
+
+                // Sorteador de Turnos
+                const btnSpinTurns = document.getElementById('btn-spin-turns');
+                if (btnSpinTurns) btnSpinTurns.addEventListener('click', spinTurnSorter);
+
+                // Botón reiniciar todo
+                const btnResetAll = document.getElementById('btn-reset-all');
+                if (btnResetAll) btnResetAll.addEventListener('click', resetAll);
+
+                // Modal: Cerrar
+                const btnModalClose = document.getElementById('btn-modal-close');
+                if (btnModalClose) btnModalClose.addEventListener('click', hideModal);
+                const btnModalCancel = document.getElementById('btn-modal-cancel');
+                if (btnModalCancel) btnModalCancel.addEventListener('click', hideModal);
+                
+                // Modal: Envío Formulario
+                const assignForm = document.getElementById('assignment-form');
+                if (assignForm) assignForm.addEventListener('submit', handleAssignmentSubmit);
+
+                // Exportación TXT
+                const btnExportTxt = document.getElementById('btn-export-txt');
+                if (btnExportTxt) btnExportTxt.addEventListener('click', exportToTxt);
+
+                // Modales de Compartir
+                const btnShareLink = document.getElementById('btn-share-link');
+                if (btnShareLink) btnShareLink.addEventListener('click', showShareModal);
+                const btnShareModalClose = document.getElementById('btn-share-modal-close');
+                if (btnShareModalClose) btnShareModalClose.addEventListener('click', hideShareModal);
+                const btnShareModalCancel = document.getElementById('btn-share-modal-cancel');
+                if (btnShareModalCancel) btnShareModalCancel.addEventListener('click', hideShareModal);
+                const btnDownloadOffline = document.getElementById('btn-download-offline-html');
+                if (btnDownloadOffline) btnDownloadOffline.addEventListener('click', downloadOfflineStudentHtml);
+                const btnCopyWeb = document.getElementById('btn-copy-web-link');
+                if (btnCopyWeb) btnCopyWeb.addEventListener('click', generateShareLink);
+
+                // Eventos del modal de confirmación unificado
+                const btnConfirmCancel = document.getElementById('btn-confirm-cancel');
+                if (btnConfirmCancel) btnConfirmCancel.addEventListener('click', hideConfirmModal);
+                const btnConfirmExecute = document.getElementById('btn-confirm-execute');
+                if (btnConfirmExecute) {
+                    btnConfirmExecute.addEventListener('click', () => {
+                        if (confirmCallback) confirmCallback();
+                        hideConfirmModal();
+                    });
+                }
+
+                // Eventos del Cronómetro
+                const selectTimer = document.getElementById('timer-duration-select');
+                if (selectTimer) selectTimer.addEventListener('change', resetTimer);
+                const btnTimerToggle = document.getElementById('btn-timer-toggle');
+                if (btnTimerToggle) btnTimerToggle.addEventListener('click', toggleTimer);
+                const btnTimerReset = document.getElementById('btn-timer-reset');
+                if (btnTimerReset) btnTimerReset.addEventListener('click', resetTimer);
+
+                // Manejo de redimensión para el canvas de la ruleta
+                window.addEventListener('resize', initCanvas);
+
+                // Rubrica: Selección de grupo
+                const selectGroup = document.getElementById('rubric-group-select');
+                if (selectGroup) {
+                    selectGroup.addEventListener('change', (e) => {
+                        loadRubricForGroup(e.target.value);
+                    });
+                }
+
+                // Rubrica: Guardar evaluación
+                const btnSaveEval = document.getElementById('btn-save-evaluation');
+                if (btnSaveEval) btnSaveEval.addEventListener('click', saveGroupEvaluation);
+
+                // Bonificación por preguntas de la audiencia
+                const btnApplyBonus = document.getElementById('btn-apply-bonus');
+                if (btnApplyBonus) btnApplyBonus.addEventListener('click', applyAudienceBonus);
+
+                // Andamiaje: Selección de patología
+                const selectScaff = document.getElementById('scaffolding-pathology-select');
+                if (selectScaff) {
+                    selectScaff.addEventListener('change', (e) => {
+                        loadScaffoldingForPathology(e.target.value);
+                    });
+                }
+            } catch (err) {
+                console.error("Error al configurar los receptores de eventos:", err);
+            }
+        }
+
+        // --- CONTROLADOR DE PESTAÑAS ---
+        function switchTab(tabId) {
+            try {
+                activeTab = tabId;
+                const tabBtnCatalog = document.getElementById('tab-btn-catalog');
+                const tabBtnGroups = document.getElementById('tab-btn-groups');
+                const tabBtnScaffolding = document.getElementById('tab-btn-scaffolding');
+                const tabBtnEvaluation = document.getElementById('tab-btn-evaluation');
+                
+                const tabContentCatalog = document.getElementById('tab-content-catalog');
+                const tabContentGroups = document.getElementById('tab-content-groups');
+                const tabContentScaffolding = document.getElementById('tab-content-scaffolding');
+                const tabContentEvaluation = document.getElementById('tab-content-evaluation');
+
+                // Asegurar que existan todos los selectores de pestañas antes de ejecutar
+                if (!tabBtnCatalog || !tabBtnGroups || !tabBtnScaffolding || !tabBtnEvaluation) return;
+                if (!tabContentCatalog || !tabContentGroups || !tabContentScaffolding || !tabContentEvaluation) return;
+
+                const inactiveClass = "flex-1 min-w-[110px] py-3 px-3 rounded-lg font-bold text-xs transition-all flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-50";
+                const activeClass = "flex-1 min-w-[110px] py-3 px-3 rounded-lg font-bold text-xs transition-all flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-sm";
+
+                tabBtnCatalog.className = inactiveClass;
+                tabBtnGroups.className = inactiveClass;
+                tabBtnScaffolding.className = inactiveClass;
+                tabBtnEvaluation.className = inactiveClass;
+
+                tabContentCatalog.classList.add('hidden');
+                tabContentGroups.classList.add('hidden');
+                tabContentScaffolding.classList.add('hidden');
+                tabContentEvaluation.classList.add('hidden');
+
+                if (tabId !== "evaluation") {
+                    resetTimer();
+                }
+
+                if (tabId === "catalog") {
+                    tabBtnCatalog.className = activeClass;
+                    tabContentCatalog.classList.remove('hidden');
+                } else if (tabId === "groups") {
+                    tabBtnGroups.className = activeClass;
+                    tabContentGroups.classList.remove('hidden');
+                    renderGroups(); 
+                } else if (tabId === "scaffolding") {
+                    tabBtnScaffolding.className = activeClass;
+                    tabContentScaffolding.classList.remove('hidden');
+                    populateScaffoldingSelector();
+                } else if (tabId === "evaluation") {
+                    tabBtnEvaluation.className = activeClass;
+                    tabContentEvaluation.classList.remove('hidden');
+                    populateRubricGroups();
+                }
+            } catch (err) {
+                console.error("Error en switchTab:", err);
+            }
+        }
+
+        // --- ACTUALIZACIÓN DE CONTADORES ---
+        function updateCounters() {
+            const total = pathologies.length;
+            const assignedCount = pathologies.filter(p => p.assigned).length;
+            const availableCount = total - assignedCount;
+
+            const lblDispo = document.getElementById('lbl-disponibles');
+            if (lblDispo) lblDispo.innerText = availableCount;
+            const lblAsig = document.getElementById('lbl-asignados');
+            if (lblAsig) lblAsig.innerText = assignedCount;
+
+            const badge = document.getElementById('badge-groups-count');
+            if (badge) {
+                if (groups.length > 0) {
+                    badge.innerText = groups.length;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+        }
+
+        // --- DISEÑO Y RENDER DE LA RULETA EN CANVAS ---
+        function initCanvas() {
+            const canvas = document.getElementById('wheel-canvas');
+            if (!canvas) return;
+            const dpr = window.devicePixelRatio || 1;
+            
+            let rect = canvas.getBoundingClientRect();
+            let rectWidth = rect.width;
+            let rectHeight = rect.height;
+            
+            if (rectWidth === 0 || rectHeight === 0) {
+                const parent = canvas.parentElement;
+                if (parent) {
+                    const parentRect = parent.getBoundingClientRect();
+                    rectWidth = parentRect.width || 320;
+                    rectHeight = parentRect.height || 320;
+                } else {
+                    rectWidth = 320;
+                    rectHeight = 320;
+                }
+            }
+            
+            canvas.width = rectWidth * dpr;
+            canvas.height = rectHeight * dpr;
+            
+            ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            drawWheel();
+        }
+
+        function getAvailableItems() {
+            return pathologies.filter(p => !p.assigned);
+        }
+
+        function drawWheel() {
+            if (!ctx) return;
+            const canvas = document.getElementById('wheel-canvas');
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            const height = canvas.height / (window.devicePixelRatio || 1);
+            
+            let radius = Math.min(width, height) / 2 - 10;
+            if (width <= 0 || height <= 0 || radius <= 0) {
+                return;
+            }
+
+            const centerX = width / 2;
+            const centerY = height / 2;
+
+            ctx.clearRect(0, 0, width, height);
+
+            const items = getAvailableItems();
+            
+            if (items.length === 0) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+                ctx.fillStyle = "#f8fafc";
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = "#e2e8f0";
+                ctx.stroke();
+
+                ctx.fillStyle = "#94a3b8";
+                ctx.font = "bold 14px 'Plus Jakarta Sans'";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("Todo asignado", centerX, centerY);
+                ctx.restore();
+                return;
+            }
+
+            const arc = Math.PI * 2 / items.length;
+
+            items.forEach((item, index) => {
+                const angle = startAngle + index * arc;
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angle, angle + arc);
+                ctx.lineTo(centerX, centerY);
+                
+                ctx.fillStyle = wheelColors[item.id % wheelColors.length];
+                ctx.fill();
+                
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = "rgba(255,255,255,0.3)";
+                ctx.stroke();
+
+                ctx.translate(centerX, centerY);
+                ctx.rotate(angle + arc / 2);
+                
+                ctx.fillStyle = "#ffffff";
+                ctx.textAlign = "right";
+                ctx.textBaseline = "middle";
+                
+                let fontSize = "10px";
+                if (items.length < 8) fontSize = "12px";
+                if (items.length > 15) fontSize = "8px";
+
+                ctx.font = `bold ${fontSize} 'Plus Jakarta Sans'`;
+                
+                let text = item.name;
+                if (text.length > 20) {
+                    text = text.substring(0, 18) + "...";
+                }
+                
+                ctx.fillText(text, radius - 20, 0);
+                ctx.restore();
+            });
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = "rgba(0,0,0,0.05)";
+            ctx.lineWidth = 6;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // --- SISTEMA DE CONTROL DE GIRO DE LA RULETA DE TEMAS ---
+        function spinWheel() {
+            if (isSpinning || isStudentMode) return;
+            const items = getAvailableItems();
+            if (items.length === 0) {
+                showToast("¡Ya no quedan patologías libres para sortear!", "error");
+                return;
+            }
+
+            isSpinning = true;
+            spinAngleStart = Math.random() * 10 + 10;
+            spinTime = 0;
+            spinTimeTotal = Math.random() * 3000 + 4000; 
+            
+            rotateWheel();
+        }
+
+        function rotateWheel() {
+            spinTime += 30;
+            if (spinTime >= spinTimeTotal) {
+                stopRotateWheel();
+                return;
+            }
+            const spinAngle = spinAngleStart - easeOut(spinTime, 0, spinAngleStart, spinTimeTotal);
+            startAngle += (spinAngle * Math.PI / 180);
+            drawWheel();
+            requestAnimationFrame(rotateWheel);
+        }
+
+        function stopRotateWheel() {
+            isSpinning = false;
+            const items = getAvailableItems();
+            const arc = Math.PI * 2 / items.length;
+            
+            const degrees = (startAngle * 180 / Math.PI) % 360;
+            const totalAngles = 360;
+            
+            let index = Math.floor((totalAngles - (degrees % 360)) / (arc * 180 / Math.PI));
+            if (index < 0) index = 0;
+            index = index % items.length;
+            
+            const selectedItem = items[index];
+            showModal(selectedItem);
+        }
+
+        function easeOut(t, b, c, d) {
+            const ts = (t /= d) * t;
+            const tc = ts * t;
+            return b + c * (tc + -3 * ts + 3 * t);
+        }
+
+        // --- CONTROLADOR DE ASIGNACIÓN MANUAL ---
+        function openManualAssign(pId) {
+            if (isStudentMode) return;
+            const pathology = pathologies.find(p => p.id === pId);
+            if (pathology && !pathology.assigned) {
+                showModal(pathology);
+            } else if (pathology && pathology.assigned) {
+                showToast("Esta patología ya se encuentra asignada.", "warning");
+            }
+        }
+
+        // --- RENDERIZACIÓN DE LA TABLA (CATÁLOGO) ---
+        function renderCatalog() {
+            const tableBody = document.getElementById('catalog-table-body');
+            const emptyState = document.getElementById('catalog-empty-state');
+            if (!tableBody) return;
+            tableBody.innerHTML = '';
+
+            let filtered = pathologies;
+
+            if (activeFilter === "Cardiovascular" || activeFilter === "Respiratorio") {
+                filtered = filtered.filter(p => p.category === activeFilter);
+            } else if (activeFilter === "disponibles") {
+                filtered = filtered.filter(p => !p.assigned);
+            }
+
+            if (searchQuery) {
+                filtered = filtered.filter(p => 
+                    p.name.toLowerCase().includes(searchQuery) || 
+                    p.desc.toLowerCase().includes(searchQuery)
+                );
+            }
+
+            if (filtered.length === 0) {
+                if (emptyState) emptyState.classList.remove('hidden');
+                return;
+            } else {
+                if (emptyState) emptyState.classList.add('hidden');
+            }
+
+            filtered.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/50 transition-colors";
+                
+                const categoryBadge = p.category === "Cardiovascular" 
+                    ? '<span class="px-2 py-1 bg-rose-50 text-rose-700 text-[10px] font-bold rounded-md">Cardio</span>' 
+                    : '<span class="px-2 py-1 bg-cyan-50 text-cyan-700 text-[10px] font-bold rounded-md">Resp</span>';
+
+                let stateBadge = '';
+                if (p.assigned) {
+                    stateBadge = `
+                       <div class="flex items-center justify-center">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 text-slate-500 rounded-full font-semibold text-[10px]">
+                            <span class="w-1.5 h-1.5 bg-slate-400 rounded-full"></span> Asignado
+                        </span>
+                       </div>`;
+                } else {
+                    stateBadge = `
+                       <div class="flex items-center justify-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-full font-semibold text-[10px] shrink-0">
+                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span> Disponible
+                        </span>
+                        ${isStudentMode ? '' : `
+                        <button onclick="openManualAssign(${p.id})" class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-700 rounded-lg font-bold text-[10px] transition-all shadow-xs active:scale-[0.95] shrink-0">
+                            <i class="fa-solid fa-user-plus text-[9px]"></i> Asignar
+                        </button>
+                        `}
+                       </div>`;
+                }
+
+                tr.innerHTML = `
+                    <td class="p-4 font-bold text-slate-900">${p.name}</td>
+                    <td class="p-4 text-center">${categoryBadge}</td>
+                    <td class="p-4 text-slate-500 leading-relaxed font-normal">${p.desc}</td>
+                    <td class="p-4 text-center">${stateBadge}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // --- RENDERIZACIÓN DE LOS GRUPOS ASIGNADOS ---
+        function renderGroups() {
+            const listContainer = document.getElementById('groups-list');
+            const emptyState = document.getElementById('groups-empty-state');
+            if (!listContainer) return;
+            
+            listContainer.innerHTML = '';
+
+            if (groups.length === 0) {
+                if (emptyState) emptyState.classList.remove('hidden');
+                initTurnSorter();
+                renderAnalytics();
+                return;
+            } else {
+                if (emptyState) emptyState.classList.add('hidden');
+            }
+
+            groups.forEach((g) => {
+                const div = document.createElement('div');
+                div.className = "bg-slate-50 border border-slate-100 rounded-xl p-4 flex flex-col justify-between hover:shadow-md transition-all relative group fade-in";
+                
+                const isCardio = g.pathologyCategory === "Cardiovascular";
+                const catClass = isCardio ? "bg-rose-50 text-rose-700 border-rose-100" : "bg-cyan-50 text-cyan-700 border-cyan-100";
+
+                let evaluationBadge = '';
+                if (g.evaluation && typeof g.evaluation.grade === 'number') {
+                    const gradeVal = g.evaluation.grade;
+                    const gradeColorClass = gradeVal >= 4.0 ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-rose-50 text-rose-700 border-rose-200';
+                    
+                    evaluationBadge = `
+                        <div class="flex flex-col gap-1 w-full">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2 py-0.5 border text-[10px] font-extrabold rounded-lg ${gradeColorClass} flex items-center gap-1 shadow-xs">
+                                    Base: ${gradeVal.toFixed(1)}
+                                </span>
+                                ${isStudentMode ? '' : `
+                                <button onclick="clearEvaluation(${g.id})" class="p-1.5 bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 hover:border-rose-200 rounded-lg transition-all shadow-xs" title="Eliminar solo la evaluación de este grupo">
+                                    <i class="fa-solid fa-eraser text-[10px]"></i>
+                                </button>
+                                `}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    evaluationBadge = `
+                        <span class="px-2.5 py-1 border border-slate-200 bg-white text-slate-500 text-[11px] font-bold rounded-lg flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span> Pendiente
+                        </span>
+                    `;
+                }
+
+                const s1BonusBadge = g.student1Bonus ? '<span class="ml-1 text-[9px] px-1.5 py-0.2 bg-emerald-100 text-emerald-800 font-bold rounded-full border border-emerald-200" title="+1.0 Punto Extra por participación">+1.0 Bono</span>' : '';
+                const s2BonusBadge = g.student2Bonus ? '<span class="ml-1 text-[9px] px-1.5 py-0.2 bg-emerald-100 text-emerald-800 font-bold rounded-full border border-emerald-200" title="+1.0 Punto Extra por participación">+1.0 Bono</span>' : '';
+
+                let s1GradeText = "";
+                let s2GradeText = "";
+                if (g.evaluation && typeof g.evaluation.grade === 'number') {
+                    const gradeVal = g.evaluation.grade;
+                    const finalGradeS1 = Math.min(7.0, gradeVal + (g.student1Bonus ? 1.0 : 0.0));
+                    const finalGradeS2 = Math.min(7.0, gradeVal + (g.student2Bonus ? 1.0 : 0.0));
+                    s1GradeText = `<span class="font-bold text-slate-900">(Nota: ${finalGradeS1.toFixed(1)})</span>`;
+                    s2GradeText = `<span class="font-bold text-slate-900">(Nota: ${finalGradeS2.toFixed(1)})</span>`;
+                }
+
+                div.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start gap-2 mb-2">
+                            <span class="px-2 py-0.5 border text-[9px] font-bold rounded-md uppercase tracking-wider ${catClass}">
+                                ${g.pathologyCategory}
+                            </span>
+                            ${isStudentMode ? '' : `
+                            <button onclick="unassignPathology(${g.pathologyId})" class="text-slate-400 hover:text-rose-500 hover:bg-rose-50 p-1.5 rounded-lg transition-all" title="Eliminar grupo y desasignar tema">
+                                <i class="fa-solid fa-trash text-xs"></i>
+                            </button>
+                            `}
+                        </div>
+                        
+                        <h4 class="text-sm font-bold text-slate-900 mb-3">${g.pathologyName}</h4>
+                        
+                        <div class="space-y-2 bg-white p-2.5 rounded-lg border border-slate-100/70 mb-3">
+                            <div class="text-[11px] font-semibold text-slate-700 flex flex-col gap-1.5">
+                                <div class="flex items-center justify-between flex-wrap gap-1">
+                                    <span class="flex items-center gap-1.5">
+                                        <i class="fa-solid fa-user text-slate-400 text-[10px]"></i>
+                                        ${g.student1}
+                                    </span>
+                                    <span class="flex items-center gap-1">
+                                        ${s1GradeText} ${s1BonusBadge}
+                                    </span>
+                                </div>
+                                <div class="flex items-center justify-between flex-wrap gap-1 border-t border-slate-50 pt-1.5">
+                                    <span class="flex items-center gap-1.5">
+                                        <i class="fa-solid fa-user text-slate-400 text-[10px]"></i>
+                                        ${g.student2}
+                                    </span>
+                                    <span class="flex items-center gap-1">
+                                        ${s2GradeText} ${s2BonusBadge}
+                                    </span>
+                                </div>
+                            </div>
+                            <p class="text-[10px] font-medium text-slate-400 flex items-center gap-1.5 border-t border-slate-100 pt-1">
+                                <i class="fa-solid fa-graduation-cap text-[10px]"></i>
+                                Curso: ${g.course}
+                            </p>
+                        </div>
+
+                        <div class="flex flex-col gap-2 pt-2 border-t border-slate-100/60">
+                            ${evaluationBadge}
+                            <div class="flex gap-1">
+                                <button onclick="redirectAndEvaluate(${g.id})" class="flex-1 justify-center px-2.5 py-1.5 text-[11px] font-bold text-indigo-600 bg-indigo-50/50 hover:bg-indigo-600 hover:text-white rounded-lg transition-all flex items-center gap-1">
+                                    <i class="fa-solid fa-clipboard-check"></i> ${isStudentMode ? 'Ver Pauta' : 'Calificar'}
+                                </button>
+                                <button onclick="redirectAndScaffold(${g.pathologyId})" class="${isStudentMode ? 'w-full' : 'px-2.5'} py-1.5 text-[11px] font-bold text-teal-600 bg-teal-50/50 hover:bg-teal-600 hover:text-white rounded-lg transition-all flex items-center justify-center gap-1" title="Ver guía de andamiaje">
+                                    <i class="fa-solid fa-compass"></i> ${isStudentMode ? 'Ver Guía de Andamiaje' : ''}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                listContainer.appendChild(div);
+            });
+
+            initTurnSorter();
+            renderAnalytics();
+        }
+
+        function redirectAndEvaluate(groupId) {
+            switchTab("evaluation");
+            const select = document.getElementById('rubric-group-select');
+            if (select) {
+                select.value = groupId;
+                loadRubricForGroup(groupId);
+            }
+        }
+
+        function redirectAndScaffold(pathologyId) {
+            switchTab("scaffolding");
+            const select = document.getElementById('scaffolding-pathology-select');
+            if (select) {
+                select.value = pathologyId;
+                loadScaffoldingForPathology(pathologyId);
+            }
+        }
+
+        // --- SISTEMA DE ASIGNACIÓN (MODAL) ---
+        function showModal(item) {
+            if (isStudentMode) return;
+            const modal = document.getElementById('assignment-modal');
+            const container = document.getElementById('modal-container');
+            if (!modal || !container) return;
+            
+            document.getElementById('modal-pathology-id').value = item.id;
+            document.getElementById('modal-pathology-title').innerText = item.name;
+            
+            const badge = document.getElementById('modal-badge-category');
+            if (badge) {
+                badge.innerText = item.category;
+                if (item.category === "Cardiovascular") {
+                    badge.className = "inline-block px-2.5 py-1 bg-rose-50 text-rose-600 text-[10px] font-extrabold uppercase rounded-full mb-2 tracking-wider";
+                } else {
+                    badge.className = "inline-block px-2.5 py-1 bg-cyan-50 text-cyan-600 text-[10px] font-extrabold uppercase rounded-full mb-2 tracking-wider";
+                }
+            }
+
+            document.getElementById('student-1').value = '';
+            document.getElementById('student-2').value = '';
+            document.getElementById('student-group').value = '';
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                container.classList.remove('scale-95', 'opacity-0');
+                container.classList.add('scale-100', 'opacity-1');
+            }, 10);
+        }
+
+        function hideModal() {
+            const modal = document.getElementById('assignment-modal');
+            const container = document.getElementById('modal-container');
+            if (!modal || !container) return;
+            
+            container.classList.remove('scale-100', 'opacity-1');
+            container.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function handleAssignmentSubmit(e) {
+            e.preventDefault();
+            if (isStudentMode) return;
+
+            const pId = parseInt(document.getElementById('modal-pathology-id').value);
+            const student1 = document.getElementById('student-1').value.trim();
+            const student2 = document.getElementById('student-2').value.trim();
+            const course = document.getElementById('student-group').value.trim();
+
+            const pathology = pathologies.find(p => p.id === pId);
+            if (!pathology) return;
+
+            pathology.assigned = true;
+            
+            const newGroup = {
+                id: Date.now(),
+                pathologyId: pId,
+                pathologyName: pathology.name,
+                pathologyCategory: pathology.category,
+                student1,
+                student2,
+                course,
+                student1Bonus: false, 
+                student2Bonus: false, 
+                evaluation: null 
+            };
+
+            groups.push(newGroup);
+            saveToLocalStorage();
+
+            renderCatalog();
+            renderGroups();
+            updateCounters();
+            initCanvas(); 
+            populateRubricGroups();
+            hideModal();
+
+            const lastGroupInfo = document.getElementById('last-group-info');
+            if (lastGroupInfo) {
+                lastGroupInfo.innerHTML = `
+                    <p><strong>Tema:</strong> ${pathology.name}</p>
+                    <p><strong>Pareja:</strong> ${student1} y ${student2}</p>
+                    <p><strong>Curso:</strong> ${course}</p>
+                `;
+            }
+            const lastGroupCard = document.getElementById('last-group-card');
+            if (lastGroupCard) lastGroupCard.classList.remove('hidden');
+
+            showToast(`¡Tema "${pathology.name}" asignado con éxito!`, "success");
+        }
+
+        // --- SISTEMA DE CONFIRMACIÓN MODAL (UNIFICADO) ---
+        function showConfirmModal(title, message, iconClass, iconBgColor, confirmText, confirmColorClass, callback) {
+            if (isStudentMode) return;
+            document.getElementById('confirm-modal-title').innerText = title;
+            document.getElementById('confirm-modal-message').innerText = message;
+            
+            const iconContainer = document.getElementById('confirm-modal-icon');
+            if (iconContainer) {
+                iconContainer.className = `w-12 h-12 ${iconBgColor} rounded-full flex items-center justify-center mx-auto mb-3`;
+                iconContainer.innerHTML = `<i class="${iconClass} text-xl"></i>`;
+            }
+            
+            const execBtn = document.getElementById('btn-confirm-execute');
+            if (execBtn) {
+                execBtn.innerText = confirmText;
+                execBtn.className = `flex-1 py-3.5 hover:bg-slate-50 font-bold text-xs transition-colors ${confirmColorClass}`;
+            }
+
+            confirmCallback = callback;
+
+            const modal = document.getElementById('confirm-modal');
+            const container = document.getElementById('confirm-modal-container');
+            if (!modal || !container) return;
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                container.classList.remove('scale-95', 'opacity-0');
+                container.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function hideConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            const container = document.getElementById('confirm-modal-container');
+            if (!modal || !container) return;
+            
+            container.classList.remove('scale-100', 'opacity-100');
+            container.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+            confirmCallback = null;
+        }
+
+        // --- SISTEMA DE DESASIGNACIÓN COMPLETA (GRUPO Y TEMA) ---
+        function unassignPathology(pId) {
+            if (isStudentMode) return;
+            const index = groups.findIndex(g => g.pathologyId === pId);
+            if (index === -1) return;
+            const removedGroup = groups[index];
+
+            showConfirmModal(
+                "¿Eliminar Grupo?",
+                `¿Estás seguro de eliminar el grupo de ${removedGroup.student1} y ${removedGroup.student2}? Se perderán sus datos, su calificación, y la patología volverá a estar disponible en la ruleta.`,
+                "fa-solid fa-user-minus text-rose-500",
+                "bg-rose-50",
+                "Sí, eliminar grupo",
+                "text-rose-600 hover:bg-rose-50",
+                () => {
+                    const path = pathologies.find(p => p.id === pId);
+                    if (path) {
+                        path.assigned = false;
+                    }
+
+                    groups.splice(index, 1);
+                    const lastCard = document.getElementById('last-group-card');
+                    if (lastCard) lastCard.classList.add('hidden');
+
+                    saveToLocalStorage();
+
+                    renderCatalog();
+                    renderGroups();
+                    updateCounters();
+                    initCanvas();
+                    populateRubricGroups();
+
+                    showToast(`Se devolvió "${removedGroup.pathologyName}" a la ruleta`, "warning");
+                }
+            );
+        }
+
+        // --- SISTEMA DE ELIMINACIÓN DE EVALUACIÓN (EXCLUSIVO) ---
+        function clearEvaluation(groupId) {
+            if (isStudentMode) return;
+            const group = groups.find(g => g.id === groupId);
+            if (!group) return;
+
+            showConfirmModal(
+                "¿Eliminar Evaluación?",
+                `¿Estás seguro de borrar la nota y puntajes de ${group.student1} y ${group.student2}? Los datos de los estudiantes y el tema asignado se mantendrán intactos.`,
+                "fa-solid fa-eraser text-amber-500",
+                "bg-amber-50",
+                "Sí, borrar evaluación",
+                "text-amber-600 hover:bg-amber-50",
+                () => {
+                    group.evaluation = null;
+                    group.student1Bonus = false;
+                    group.student2Bonus = false;
+                    saveToLocalStorage();
+                    
+                    renderGroups();
+                    populateRubricGroups();
+
+                    const select = document.getElementById('rubric-group-select');
+                    if (select && select.value === groupId.toString()) {
+                        loadRubricForGroup(groupId.toString());
+                    }
+
+                    showToast(`La evaluación de ${group.student1} y ${group.student2} ha sido eliminada`, "warning");
+                }
+            );
+        }
+
+        // --- REINICIAR TODO ---
+        function resetAll() {
+            if (isStudentMode) return;
+            showConfirmModal(
+                "¿Reiniciar Actividad?",
+                "Se borrarán permanentemente todos los grupos registrados, las calificaciones y notas, restaurando todo el catálogo de patologías a la ruleta.",
+                "fa-solid fa-triangle-exclamation text-rose-500",
+                "bg-rose-50",
+                "Sí, reiniciar todo",
+                "text-rose-600 hover:bg-rose-50",
+                () => {
+                    pathologies = initialPathologies.map(p => ({ ...p, assigned: false, assignedTo: null }));
+                    groups = [];
+                    
+                    saveToLocalStorage();
+
+                    renderCatalog();
+                    renderGroups();
+                    updateCounters();
+                    initCanvas();
+                    populateRubricGroups();
+
+                    const lastCard = document.getElementById('last-group-card');
+                    if (lastCard) lastCard.classList.add('hidden');
+                    showToast("La actividad ha sido reiniciada por completo", "warning");
+                }
+            );
+        }
+
+        // --- MÓDULO DE LA PAUTA DE EVALUACIÓN (RUBRICA) ---
+
+        function populateRubricGroups() {
+            const select = document.getElementById('rubric-group-select');
+            if (!select) return;
+            const prevSelectedVal = select.value;
+            
+            select.innerHTML = '<option value="">-- Seleccionar un grupo --</option>';
+
+            groups.forEach(g => {
+                const opt = document.createElement('option');
+                opt.value = g.id;
+                opt.innerText = `${g.student1} y ${g.student2} - ${g.pathologyName} (${g.course})`;
+                select.appendChild(opt);
+            });
+
+            if (prevSelectedVal && groups.some(g => g.id.toString() === prevSelectedVal)) {
+                select.value = prevSelectedVal;
+            } else {
+                loadRubricForGroup("");
+            }
+        }
+
+        function calculateGrade60Percent(points, maxPoints = 28) {
+            if (points === 0) return 1.0;
+            
+            const exigencia = 0.6; 
+            const passingPoints = maxPoints * exigencia; 
+            let grade = 1.0;
+
+            if (points < passingPoints) {
+                grade = 1.0 + 3.0 * (points / passingPoints);
+            } else {
+                grade = 4.0 + 3.0 * ((points - passingPoints) / (maxPoints - passingPoints));
+            }
+
+            return Math.round(grade * 10) / 10;
+        }
+
+        function loadRubricForGroup(groupId) {
+            const warning = document.getElementById('rubric-empty-warning');
+            const rubricDiv = document.getElementById('rubric-container');
+            const list = document.getElementById('rubric-criteria-list');
+
+            if (!warning || !rubricDiv || !list) return;
+
+            resetTimer();
+
+            if (!groupId) {
+                warning.classList.remove('hidden');
+                rubricDiv.classList.add('hidden');
+                return;
+            }
+
+            warning.classList.add('hidden');
+            rubricDiv.classList.remove('hidden');
+
+            const group = groups.find(g => g.id.toString() === groupId);
+            if (!group) return;
+
+            const savedScores = group.evaluation ? group.evaluation.scores : {};
+            
+            // Administrar área de retroalimentación
+            const feedbackTextarea = document.getElementById('rubric-feedback');
+            if (feedbackTextarea) {
+                feedbackTextarea.value = (group.evaluation && group.evaluation.feedback) ? group.evaluation.feedback : '';
+                if (isStudentMode) {
+                    feedbackTextarea.readOnly = true;
+                    if (!feedbackTextarea.value) {
+                        feedbackTextarea.placeholder = "No se ha ingresado retroalimentación cualitativa todavía.";
+                    }
+                } else {
+                    feedbackTextarea.readOnly = false;
+                    feedbackTextarea.placeholder = "Escribe observaciones cualitativas, sugerencias metodológicas o retroalimentación formativa para este grupo...";
+                }
+            }
+
+            list.innerHTML = '';
+
+            rubricCriteria.forEach(crit => {
+                const currentScore = savedScores[crit.id] || 0;
+
+                const critCard = document.createElement('div');
+                critCard.className = "bg-white border border-slate-100 rounded-xl p-4 shadow-xs";
+
+                let levelButtonsHTML = '';
+                const levels = [
+                    { val: 1, label: "Insuficiente", style: "border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 focus:ring-rose-500", activeStyle: "bg-rose-600 text-white border-rose-600 hover:bg-rose-700" },
+                    { val: 2, label: "Suficiente", style: "border-amber-200 text-amber-600 hover:bg-amber-50 hover:text-amber-700 focus:ring-amber-500", activeStyle: "bg-amber-500 text-white border-amber-500 hover:bg-amber-600" },
+                    { val: 3, label: "Bueno", style: "border-blue-200 text-blue-600 hover:bg-blue-50 hover:text-blue-700 focus:ring-blue-500", activeStyle: "bg-blue-600 text-white border-blue-600 hover:bg-blue-700" },
+                    { val: 4, label: "Excelente", style: "border-emerald-200 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 focus:ring-emerald-500", activeStyle: "bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700" }
+                ];
+
+                levels.forEach(lvl => {
+                    const isActive = currentScore === lvl.val;
+                    let computedStyle = isActive ? lvl.activeStyle : lvl.style;
+                    
+                    // En modo estudiante, desactivar interacciones y mutear los no-activos
+                    if (isStudentMode) {
+                        computedStyle += " pointer-events-none";
+                        if (!isActive) {
+                            computedStyle = " border-slate-100 text-slate-300 bg-slate-50/50 pointer-events-none";
+                        }
+                    }
+
+                    levelButtonsHTML += `
+                        <button type="button" 
+                                onclick="selectRubricValue('${crit.id}', ${lvl.val})"
+                                id="btn-crit-${crit.id}-${lvl.val}" 
+                                class="flex-1 py-2 px-3 border text-xs font-bold rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 ${computedStyle}">
+                            ${lvl.val} <span class="hidden sm:inline font-normal">- ${lvl.label}</span>
+                        </button>
+                    `;
+                });
+
+                critCard.innerHTML = `
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="max-w-md">
+                            <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-indigo-500"></span> ${crit.name}
+                            </h4>
+                            <p class="text-[10px] text-slate-400 mt-0.5 leading-relaxed">${crit.desc}</p>
+                        </div>
+                        <div class="flex gap-2 w-full md:w-auto shrink-0 justify-stretch">
+                            ${levelButtonsHTML}
+                        </div>
+                    </div>
+                `;
+                list.appendChild(critCard);
+            });
+
+            populateAudienceSelector(group);
+            renderAudienceBonusesList();
+            updateRubricResults();
+        }
+
+        function selectRubricValue(critId, val) {
+            if (isStudentMode) return;
+            const select = document.getElementById('rubric-group-select');
+            if (!select) return;
+            const groupId = select.value;
+            const group = groups.find(g => g.id.toString() === groupId);
+            if (!group) return;
+
+            if (!group.evaluation) {
+                group.evaluation = { scores: {}, totalPoints: 0, grade: 1.0, feedback: "" };
+            }
+
+            const levels = [1, 2, 3, 4];
+            const levelStyles = {
+                1: { inactive: "border-rose-200 text-rose-600 hover:bg-rose-50", active: "bg-rose-600 text-white border-rose-600" },
+                2: { inactive: "border-amber-200 text-amber-600 hover:bg-amber-50", active: "bg-amber-500 text-white border-amber-500" },
+                3: { inactive: "border-blue-200 text-blue-600 hover:bg-blue-50", active: "bg-blue-600 text-white border-blue-600" },
+                4: { inactive: "border-emerald-200 text-emerald-600 hover:bg-emerald-50", active: "bg-emerald-600 text-white border-emerald-600" }
+            };
+
+            levels.forEach(lvl => {
+                const btn = document.getElementById(`btn-crit-${critId}-${lvl}`);
+                if (btn) {
+                    btn.className = `flex-1 py-2 px-3 border text-xs font-bold rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 ${levelStyles[lvl].inactive}`;
+                    if (lvl === val) {
+                        btn.className += ` ${levelStyles[lvl].active}`;
+                    }
+                }
+            });
+
+            group.evaluation.scores[critId] = val;
+            updateRubricResults();
+        }
+
+        function populateAudienceSelector(currentEvaluatingGroup) {
+            const select = document.getElementById('audience-student-select');
+            if (!select) return;
+            select.innerHTML = '<option value="">-- Seleccionar estudiante de la audiencia --</option>';
+
+            groups.forEach(g => {
+                if (g.id !== currentEvaluatingGroup.id) {
+                    const opt1 = document.createElement('option');
+                    opt1.value = `${g.id}|student1`;
+                    opt1.innerText = `${g.student1} (${g.course} - ${g.pathologyName})`;
+                    select.appendChild(opt1);
+
+                    const opt2 = document.createElement('option');
+                    opt2.value = `${g.id}|student2`;
+                    opt2.innerText = `${g.student2} (${g.course} - ${g.pathologyName})`;
+                    select.appendChild(opt2);
+                }
+            });
+        }
+
+        function applyAudienceBonus() {
+            if (isStudentMode) return;
+            const select = document.getElementById('audience-student-select');
+            if (!select) return;
+            const val = select.value;
+            if (!val) {
+                showToast("Por favor, selecciona un estudiante de la audiencia.", "warning");
+                return;
+            }
+
+            const parts = val.split('|');
+            const targetGroupId = parseInt(parts[0]);
+            const targetStudentKey = parts[1];
+
+            const targetGroup = groups.find(g => g.id === targetGroupId);
+            if (!targetGroup) return;
+
+            if (targetStudentKey === "student1") {
+                targetGroup.student1Bonus = !targetGroup.student1Bonus;
+                const name = targetGroup.student1;
+                if (targetGroup.student1Bonus) {
+                    showToast(`¡Bono (+1.0) asignado a ${name}!`, "success");
+                } else {
+                    showToast(`Se removió el bono de participación a ${name}`, "warning");
+                }
+            } else {
+                targetGroup.student2Bonus = !targetGroup.student2Bonus;
+                const name = targetGroup.student2;
+                if (targetGroup.student2Bonus) {
+                    showToast(`¡Bono (+1.0) asignado a ${name}!`, "success");
+                } else {
+                    showToast(`Se removió el bono de participación a ${name}`, "warning");
+                }
+            }
+
+            saveToLocalStorage();
+            renderGroups();
+            renderAudienceBonusesList();
+        }
+
+        function renderAudienceBonusesList() {
+            const container = document.getElementById('audience-bonuses-container');
+            const list = document.getElementById('audience-bonuses-list');
+            if (!container || !list) return;
+            list.innerHTML = '';
+
+            let count = 0;
+            groups.forEach(g => {
+                if (g.student1Bonus) {
+                    count++;
+                    const span = document.createElement('span');
+                    span.className = "inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full font-bold text-xs";
+                    span.innerHTML = `
+                        <i class="fa-solid fa-graduation-cap"></i> ${g.student1} (+1.0)
+                        ${isStudentMode ? '' : `
+                        <button onclick="removeIndividualBonus(${g.id}, 'student1')" class="hover:text-rose-600 transition-colors">
+                            <i class="fa-solid fa-circle-xmark text-emerald-400 hover:text-rose-400"></i>
+                        </button>
+                        `}
+                    `;
+                    list.appendChild(span);
+                }
+                if (g.student2Bonus) {
+                    count++;
+                    const span = document.createElement('span');
+                    span.className = "inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full font-bold text-xs";
+                    span.innerHTML = `
+                        <i class="fa-solid fa-graduation-cap"></i> ${g.student2} (+1.0)
+                        ${isStudentMode ? '' : `
+                        <button onclick="removeIndividualBonus(${g.id}, 'student2')" class="hover:text-rose-600 transition-colors">
+                            <i class="fa-solid fa-circle-xmark text-emerald-400 hover:text-rose-400"></i>
+                        </button>
+                        `}
+                    `;
+                    list.appendChild(span);
+                }
+            });
+
+            if (count > 0) {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        function removeIndividualBonus(groupId, studentKey) {
+            if (isStudentMode) return;
+            const targetGroup = groups.find(g => g.id === groupId);
+            if (!targetGroup) return;
+
+            if (studentKey === "student1") {
+                targetGroup.student1Bonus = false;
+                showToast(`Bono de ${targetGroup.student1} removido`, "warning");
+            } else {
+                targetGroup.student2Bonus = false;
+                showToast(`Bono de ${targetGroup.student2} removido`, "warning");
+            }
+
+            saveToLocalStorage();
+            renderGroups();
+            renderAudienceBonusesList();
+        }
+
+        function updateRubricResults() {
+            const select = document.getElementById('rubric-group-select');
+            if (!select) return;
+            const groupId = select.value;
+            const group = groups.find(g => g.id.toString() === groupId);
+            if (!group) return;
+
+            const scores = (group.evaluation && group.evaluation.scores) ? group.evaluation.scores : {};
+            
+            let total = 0;
+            rubricCriteria.forEach(crit => {
+                total += (scores[crit.id] || 0);
+            });
+
+            const grade = calculateGrade60Percent(total, 28);
+
+            const lblRubricPoints = document.getElementById('lbl-rubric-points');
+            if (lblRubricPoints) lblRubricPoints.innerText = total;
+            
+            const gradeSpan = document.getElementById('lbl-rubric-grade');
+            if (gradeSpan) {
+                gradeSpan.innerText = grade.toFixed(1);
+                if (grade >= 4.0) {
+                    gradeSpan.className = "text-2xl font-black text-emerald-500";
+                } else {
+                    gradeSpan.className = "text-2xl font-black text-rose-500";
+                }
+            }
+        }
+
+        function saveGroupEvaluation() {
+            if (isStudentMode) return;
+            const select = document.getElementById('rubric-group-select');
+            if (!select) return;
+            const groupId = select.value;
+            const group = groups.find(g => g.id.toString() === groupId);
+            if (!group) return;
+
+            const scores = group.evaluation ? group.evaluation.scores : {};
+            let isComplete = true;
+
+            rubricCriteria.forEach(crit => {
+                if (!scores[crit.id]) {
+                    isComplete = false;
+                }
+            });
+
+            const executeSave = () => {
+                let total = 0;
+                rubricCriteria.forEach(crit => {
+                    total += (scores[crit.id] || 0);
+                });
+                const grade = calculateGrade60Percent(total, 28);
+                const feedbackText = document.getElementById('rubric-feedback').value.trim();
+
+                group.evaluation = {
+                    scores: scores,
+                    totalPoints: total,
+                    grade: grade,
+                    feedback: feedbackText
+                };
+
+                saveToLocalStorage();
+                renderGroups(); 
+                showToast(`¡Evaluación de ${group.student1} y ${group.student2} guardada con éxito! (Nota Base: ${grade.toFixed(1)})`, "success");
+            };
+
+            if (!isComplete) {
+                showConfirmModal(
+                    "Calificación Incompleta",
+                    "Aún faltan criterios de evaluación por completar para este grupo. ¿Deseas guardar la calificación parcial de todas formas?",
+                    "fa-solid fa-clipboard-question text-amber-500",
+                    "bg-amber-50",
+                    "Sí, guardar de todas formas",
+                    "text-amber-600 hover:bg-amber-50",
+                    executeSave
+                );
+            } else {
+                executeSave();
+            }
+        }
+
+        // --- SISTEMA DEL CRONÓMETRO CON SEMÁFORO ---
+        function toggleTimer() {
+            if (isTimerRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        function startTimer() {
+            isTimerRunning = true;
+            const btn = document.getElementById('btn-timer-toggle');
+            if (btn) {
+                btn.innerHTML = '<i class="fa-solid fa-pause"></i> Pausar';
+                btn.className = "flex-1 py-2 bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold rounded-lg transition-all flex items-center justify-center gap-1 shadow-xs";
+            }
+
+            timerInterval = setInterval(() => {
+                if (timerSecondsRemaining > 0) {
+                    timerSecondsRemaining--;
+                    updateTimerUI();
+                } else {
+                    clearInterval(timerInterval);
+                    isTimerRunning = false;
+                    if (btn) {
+                        btn.innerHTML = '<i class="fa-solid fa-play"></i> Iniciar';
+                        btn.className = "flex-1 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-lg transition-all flex items-center justify-center gap-1 shadow-xs";
+                    }
+                    timerSecondsRemaining = 0;
+                    updateTimerUI();
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            isTimerRunning = false;
+            clearInterval(timerInterval);
+            const btn = document.getElementById('btn-timer-toggle');
+            if (btn) {
+                btn.innerHTML = '<i class="fa-solid fa-play"></i> Continuar';
+                btn.className = "flex-1 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-lg transition-all flex items-center justify-center gap-1 shadow-xs";
+            }
+        }
+
+        function resetTimer() {
+            isTimerRunning = false;
+            clearInterval(timerInterval);
+            
+            const select = document.getElementById('timer-duration-select');
+            const minutes = select ? (parseInt(select.value) || 5) : 5; // Control de seguridad si no existe el DOM del select
+            timerSecondsRemaining = minutes * 60;
+            timerDurationTotal = minutes * 60;
+
+            const btn = document.getElementById('btn-timer-toggle');
+            if (btn) {
+                btn.innerHTML = '<i class="fa-solid fa-play"></i> Iniciar';
+                btn.className = "flex-1 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-lg transition-all flex items-center justify-center gap-1 shadow-xs";
+            }
+
+            updateTimerUI();
+        }
+
+        function updateTimerUI() {
+            const display = document.getElementById('timer-display');
+            const circle = document.getElementById('timer-circle');
+            const statusText = document.getElementById('timer-status-text');
+
+            if (!display || !circle || !statusText) return;
+
+            const mins = Math.floor(timerSecondsRemaining / 60);
+            const secs = timerSecondsRemaining % 60;
+            display.innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+
+            if (timerSecondsRemaining === 0) {
+                circle.className = "w-24 h-24 rounded-full border-4 border-rose-500 flex flex-col items-center justify-center bg-rose-50/30 shrink-0 transition-all duration-300 animate-pulse";
+                statusText.innerText = "¡CONCLUIR!";
+                statusText.className = "text-[8px] font-bold text-rose-600 uppercase tracking-wider text-center px-1";
+            } else if (timerSecondsRemaining <= 60) {
+                circle.className = "w-24 h-24 rounded-full border-4 border-amber-500 flex flex-col items-center justify-center bg-amber-50/30 shrink-0 transition-all duration-300";
+                statusText.innerText = "SÍNTESIS";
+                statusText.className = "text-[8px] font-bold text-amber-600 uppercase tracking-wider text-center px-1";
+            } else {
+                circle.className = "w-24 h-24 rounded-full border-4 border-emerald-500 flex flex-col items-center justify-center bg-emerald-50/30 shrink-0 transition-all duration-300";
+                statusText.innerText = "NORMAL";
+                statusText.className = "text-[8px] font-bold text-emerald-600 uppercase tracking-wider text-center px-1";
+            }
+        }
+
+        // --- TABLERO DE BRECHAS CURRICULARES (LEARNING ANALYTICS) ---
+        function renderAnalytics() {
+            const dashboard = document.getElementById('analytics-dashboard');
+            if (!dashboard) return;
+            
+            const evaluatedGroups = groups.filter(g => g.evaluation && g.evaluation.scores);
+            
+            if (evaluatedGroups.length === 0) {
+                dashboard.innerHTML = `
+                    <div class="bg-slate-50 border border-slate-100 rounded-2xl p-6 text-center">
+                        <div class="p-3 bg-slate-100 text-slate-400 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                            <i class="fa-solid fa-chart-line text-lg"></i>
+                        </div>
+                        <p class="text-xs font-semibold text-slate-600">Analítica Curricular de Aula (Desactivada)</p>
+                        <p class="text-[11px] text-slate-400 mt-1">El tablero de brechas se activará automáticamente una vez califiques al menos a un grupo.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const averages = {};
+            rubricCriteria.forEach(crit => {
+                let sum = 0;
+                evaluatedGroups.forEach(g => {
+                    sum += (g.evaluation.scores[crit.id] || 0);
+                });
+                averages[crit.id] = sum / evaluatedGroups.length;
+            });
+
+            let highestCrit = null;
+            let lowestCrit = null;
+            let maxVal = -1;
+            let minVal = 5;
+
+            rubricCriteria.forEach(crit => {
+                const val = averages[crit.id];
+                if (val > maxVal) {
+                    maxVal = val;
+                    highestCrit = crit;
+                }
+                if (val < minVal) {
+                    minVal = val;
+                    lowestCrit = crit;
+                }
+            });
+
+            let criteriaListHTML = '';
+            rubricCriteria.forEach(crit => {
+                const avg = averages[crit.id];
+                const percentage = (avg / 4) * 100; 
+                
+                let barColor = 'bg-rose-500';
+                let statusText = 'Brecha Crítica';
+                let statusBadgeClass = 'bg-rose-50 text-rose-700 border-rose-100';
+                
+                if (avg >= 3.2) {
+                    barColor = 'bg-emerald-500';
+                    statusText = 'Dominado';
+                    statusBadgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-100';
+                } else if (avg >= 2.4) {
+                    barColor = 'bg-amber-500';
+                    statusText = 'En Desarrollo';
+                    statusBadgeClass = 'bg-amber-50 text-amber-700 border-amber-100';
+                }
+
+                criteriaListHTML += `
+                    <div class="space-y-1">
+                        <div class="flex justify-between items-center text-[11px]">
+                            <span class="font-bold text-slate-700">${crit.name}</span>
+                            <div class="flex items-center gap-2">
+                                <span class="border px-1.5 py-0.2 rounded text-[8px] font-bold uppercase tracking-wider ${statusBadgeClass}">${statusText}</span>
+                                <span class="font-extrabold text-slate-800">${avg.toFixed(2)} / 4.00</span>
+                            </div>
+                        </div>
+                        <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full ${barColor} transition-all duration-500" style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            let pedagogicalAdviceHTML = '';
+            if (lowestCrit && highestCrit) {
+                pedagogicalAdviceHTML = `
+                    <div class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-4 flex gap-3">
+                        <div class="p-2.5 bg-indigo-100 text-indigo-600 rounded-lg h-10 w-10 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-lightbulb text-sm"></i>
+                        </div>
+                        <div class="text-[11px] text-indigo-950 leading-relaxed">
+                            <p class="font-bold mb-1">Mapeo Pedagógico de Aula:</p>
+                            La clase demuestra una gran fortaleza colectiva en el criterio de <strong class="text-indigo-600">"${highestCrit.name}"</strong> con un promedio de <strong class="text-indigo-900">${averages[highestCrit.id].toFixed(1)}</strong>. Sin embargo, se ha detectado una brecha curricular significativa en <strong class="text-rose-600">"${lowestCrit.name}"</strong> con un promedio general de <strong class="text-rose-900">${averages[lowestCrit.id].toFixed(1)}</strong>. 
+                            <span class="block mt-1.5 font-medium text-slate-500">Sugerencia: Diseña una breve actividad de andamiaje o retroalimentación grupal para nivelar esta destreza antes de la siguiente fase del curso.</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            dashboard.innerHTML = `
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 mt-6 shadow-xs">
+                    <div class="flex items-center gap-2.5 mb-2 pb-4 border-b border-slate-100">
+                        <div class="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+                            <i class="fa-solid fa-chart-pie text-lg animate-pulse"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-900">Analítica Curricular de Aula</h4>
+                            <p class="text-[10px] text-slate-500">Análisis continuo de fortalezas y brechas basado en el promedio total de grupos evaluados.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start mt-4">
+                        <div class="space-y-3">
+                            ${criteriaListHTML}
+                        </div>
+                        <div class="space-y-4">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="bg-emerald-50/40 border border-emerald-100 rounded-xl p-3">
+                                    <p class="text-[9px] font-extrabold text-emerald-800 uppercase tracking-wider mb-1">Punto Fuerte</p>
+                                    <p class="text-xs font-bold text-slate-800 truncate">${highestCrit ? highestCrit.name : 'N/A'}</p>
+                                    <p class="text-lg font-black text-emerald-600 mt-1">${highestCrit ? averages[highestCrit.id].toFixed(2) : '0.00'}</p>
+                                </div>
+                                <div class="bg-rose-50/40 border border-rose-100 rounded-xl p-3">
+                                    <p class="text-[9px] font-extrabold text-rose-800 uppercase tracking-wider mb-1">Mayor Brecha</p>
+                                    <p class="text-xs font-bold text-slate-800 truncate">${lowestCrit ? lowestCrit.name : 'N/A'}</p>
+                                    <p class="text-lg font-black text-rose-600 mt-1">${lowestCrit ? averages[lowestCrit.id].toFixed(2) : '0.00'}</p>
+                                </div>
+                            </div>
+                            
+                            ${pedagogicalAdviceHTML}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- SORTEADOR DE TURNOS (ORDEN DE PRESENTACIÓN) ---
+        function initTurnSorter() {
+            const container = document.getElementById('turn-sorter-container');
+            const btn = document.getElementById('btn-spin-turns');
+            if (!container || !btn) return;
+
+            const pendingGroups = groups.filter(g => !g.evaluation);
+
+            if (isStudentMode) {
+                btn.classList.add('hidden');
+                if (pendingGroups.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 text-[10px] font-extrabold rounded-full border border-emerald-100 uppercase tracking-wider">
+                                <i class="fa-solid fa-circle-check"></i> Presentaciones Concluidas
+                            </span>
+                            <p class="text-[11px] text-slate-500 mt-2 font-medium">Todos los grupos del curso han expuesto con éxito.</p>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <p class="text-[11px] text-slate-500 font-semibold">Grupos pendientes de exposición:</p>
+                        <p class="text-lg font-black text-slate-700 mt-1">${pendingGroups.length}</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Esperando que el docente asigne el turno en vivo.</p>
+                    `;
+                }
+                return;
+            }
+
+            if (groups.length === 0) {
+                container.innerHTML = `
+                    <p class="text-xs text-slate-400 font-medium">Asigna y registra grupos de estudiantes primero para poder sortear los turnos.</p>
+                `;
+                btn.disabled = true;
+            } else if (pendingGroups.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 text-[10px] font-extrabold rounded-full border border-emerald-100 uppercase tracking-wider">
+                            <i class="fa-solid fa-circle-check"></i> Actividad Completada
+                        </span>
+                        <p class="text-[11px] text-slate-500 mt-2 font-medium">Todos los grupos registrados han sido evaluados exitosamente.</p>
+                    </div>
+                `;
+                btn.disabled = true;
+            } else {
+                container.innerHTML = `
+                    <p class="text-[11px] text-slate-500 font-medium">Sorteando entre los grupos pendientes de exposición:</p>
+                    <p class="text-lg font-black text-indigo-600 mt-1">${pendingGroups.length} ${pendingGroups.length === 1 ? 'Grupo Restante' : 'Grupos Restantes'}</p>
+                `;
+                btn.disabled = false;
+            }
+        }
+
+        // --- MODAL DE COMPARTIR FLUIDO ---
+        function showShareModal() {
+            const modal = document.getElementById('share-modal');
+            const container = document.getElementById('share-modal-container');
+            if (!modal || !container) return;
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                container.classList.remove('scale-95', 'opacity-0');
+                container.classList.add('scale-100', 'opacity-1');
+            }, 10);
+        }
+
+        function hideShareModal() {
+            const modal = document.getElementById('share-modal');
+            const container = document.getElementById('share-modal-container');
+            if (!modal || !container) return;
+            
+            container.classList.remove('scale-100', 'opacity-1');
+            container.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // --- SISTEMA DE VISOR OFFLINE PERFECTO (INMUNE AL BUG $) ---
+        function downloadOfflineStudentHtml() {
+            try {
+                // Forzar primero el reseteo del visor de pestañas al Catálogo de forma limpia
+                switchTab("catalog");
+                
+                // Obtener todo el código HTML de la página actual reconstruyendo el DOCTYPE
+                let fullHtml = "<!DOCTYPE html>\n<html lang=\"es\" class=\"h-full bg-slate-50\">\n" + document.documentElement.outerHTML + "\n</html>";
+                
+                // Sanitizar y limpiar modales para que no aparezcan abiertos por defecto al cargar
+                fullHtml = fullHtml.replace(/id="assignment-modal" class="([^"]*)"/g, 'id="assignment-modal" class="fixed inset-0 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center z-50 p-4 hidden"');
+                fullHtml = fullHtml.replace(/id="confirm-modal" class="([^"]*)"/g, 'id="confirm-modal" class="fixed inset-0 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center z-50 p-4 hidden"');
+                fullHtml = fullHtml.replace(/id="share-modal" class="([^"]*)"/g, 'id="share-modal" class="fixed inset-0 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center z-50 p-4 hidden"');
+                
+                // Limpiar filtros del catálogo activos y búsquedas
+                fullHtml = fullHtml.replace(/id="catalog-search" value="([^"]*)"/g, 'id="catalog-search"');
+                
+                // Inyectar el estado real de los grupos inscritos y forzar el Modo Estudiante
+                const targetRegex = /\/\/ INJECT_START[\s\S]*?\/\/ INJECT_END/;
+                const replacement = `// INJECT_START\n        const OFFLINE_GROUPS = ${JSON.stringify(groups)};\n        const FORCE_STUDENT_MODE = true;\n        // INJECT_END`;
+                
+                // Solución definitiva al bug del $: Usar una función de retorno evita el procesamiento de comodines de expresión regular
+                fullHtml = fullHtml.replace(targetRegex, () => replacement);
+                
+                // Generar y descargar el Blob
+                const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                
+                link.href = url;
+                link.download = `Visor_Exposiciones_Alumnos.html`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                
+                hideShareModal();
+                showToast("¡Archivo HTML offline generado! Compártelo por WhatsApp.", "success");
+            } catch (e) {
+                console.error("Error al exportar visor estático:", e);
+                showToast("Ocurrió un error al compilar el visor offline.", "error");
+            }
+        }
+
+        // --- ENLACE COMPARTIR WEB (MÉTODO ANTERIOR) ---
+        function generateShareLink() {
+            if (groups.length === 0) {
+                showToast("Registra al menos un grupo antes de generar el enlace de compartir.", "warning");
+                return;
+            }
+            
+            try {
+                const simplified = groups.map(g => ({
+                    id: g.id,
+                    pathologyId: g.pathologyId,
+                    pathologyName: g.pathologyName,
+                    pathologyCategory: g.pathologyCategory,
+                    student1: g.student1,
+                    student2: g.student2,
+                    course: g.course,
+                    student1Bonus: g.student1Bonus,
+                    student2Bonus: g.student2Bonus,
+                    evaluation: g.evaluation
+                }));
+                
+                const jsonStr = JSON.stringify(simplified);
+                const base64Data = utf8_to_b64(jsonStr);
+                
+                const baseUrl = window.location.origin + window.location.pathname;
+                const shareUrl = `${baseUrl}?share=${base64Data}`;
+                
+                // Copiar al portapapeles de manera segura
+                const tempInput = document.createElement("input");
+                tempInput.value = shareUrl;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                const successful = document.execCommand("copy");
+                document.body.removeChild(tempInput);
+                
+                hideShareModal();
+                if (successful) {
+                    showToast("¡Enlace web copiado al portapapeles con éxito!", "success");
+                } else {
+                    showToast("No se pudo copiar automáticamente. Copia la URL de tu navegador.", "error");
+                }
+            } catch (e) {
+                console.error("Error al generar el enlace:", e);
+                showToast("Ocurrió un problema al codificar los datos.", "error");
+            }
+        }
+
+        // --- APLICACIÓN VISUAL DEL MODO ESTUDIANTE (RESTRICCIONES) ---
+        function applyStudentModeUI() {
+            try {
+                const banner = document.createElement('div');
+                banner.className = "bg-indigo-600 text-white px-4 py-2.5 text-center text-xs font-bold flex items-center justify-center gap-2 shadow-sm fade-in sticky top-0 z-50";
+                banner.innerHTML = `
+                    <i class="fa-solid fa-graduation-cap text-sm animate-bounce"></i> 
+                    <span>Estás visualizando este documento en <strong>Modo Estudiante (Solo Lectura)</strong>. Las modificaciones están deshabilitadas.</span>
+                    <button onclick="exitStudentMode()" class="ml-4 bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-lg text-[10px] font-extrabold transition-all">
+                        Salir del modo
+                    </button>
+                `;
+                document.body.insertBefore(banner, document.body.firstChild);
+
+                // Ocultar botones de giro y reinicio en barra lateral
+                const spinBtn = document.getElementById('btn-spin');
+                if (spinBtn) spinBtn.classList.add('hidden');
+                const spinCenter = document.getElementById('btn-spin-center');
+                if (spinCenter) {
+                    spinCenter.style.pointerEvents = 'none';
+                    spinCenter.innerHTML = '<div class="w-10 h-10 bg-slate-300 text-slate-600 rounded-full flex items-center justify-center font-bold text-[8px] text-center leading-none">VISTA DE ALUMNOS</div>';
+                }
+
+                const resetBtn = document.getElementById('btn-reset-all');
+                if (resetBtn) resetBtn.classList.add('hidden');
+
+                const shareBtn = document.getElementById('btn-share-link');
+                if (shareBtn) shareBtn.classList.add('hidden');
+
+                // --- RESTRICCIONES EN PESTAÑA 4 (EVALUACIÓN) ---
+                
+                // 1. Textarea readOnly
+                const feedbackTextarea = document.getElementById('rubric-feedback');
+                if (feedbackTextarea) feedbackTextarea.readOnly = true;
+
+                // 2. Ocultar botón de guardar
+                const saveBtn = document.getElementById('btn-save-evaluation');
+                if (saveBtn) saveBtn.classList.add('hidden');
+
+                // 3. Ocultar controles interactivos para otorgar bonos de audiencia
+                const bonusInputControls = document.getElementById('bonus-input-controls');
+                if (bonusInputControls) bonusInputControls.classList.add('hidden');
+                const bonusDescriptionText = document.getElementById('bonus-description-text');
+                if (bonusDescriptionText) bonusDescriptionText.innerText = "Nómina de estudiantes galardonados con incentivos individuales por preguntas destacadas formuladas a sus compañeros.";
+
+                // 4. Ocultar controles interactivos del cronómetro (para evitar desorden)
+                const timerControlsWrapper = document.getElementById('timer-controls-wrapper');
+                if (timerControlsWrapper) timerControlsWrapper.classList.add('hidden');
+                const timerBoxContainer = document.getElementById('timer-box-container');
+                if (timerBoxContainer) {
+                    timerBoxContainer.className = "bg-slate-50/50 border border-slate-150 rounded-2xl p-5 shadow-xs flex flex-col justify-center items-center text-center";
+                    timerBoxContainer.innerHTML = `
+                        <div id="timer-circle" class="w-24 h-24 rounded-full border-4 border-slate-200 flex flex-col items-center justify-center bg-slate-100 shrink-0">
+                            <span id="timer-display" class="text-xl font-black text-slate-400">05:00</span>
+                            <span id="timer-status-text" class="text-[8px] font-bold text-slate-400 uppercase tracking-wider text-center px-1">Examen</span>
+                        </div>
+                        <p class="text-[10px] text-slate-400 mt-2">La duración oficial para este tema de exposición es de 5 minutos.</p>
+                    `;
+                }
+            } catch (err) {
+                console.error("Error al aplicar la interfaz de usuario en Modo Estudiante:", err);
+            }
+        }
+
+        function exitStudentMode() {
+            window.location.search = "";
+        }
+
+        // --- ANIMACIÓN Y ASIGNACIÓN DEL SORTEADOR DE TURNOS ---
+        function spinTurnSorter() {
+            if (isSortingTurns || isStudentMode) return;
+            const pendingGroups = groups.filter(g => !g.evaluation);
+            if (pendingGroups.length === 0) {
+                showToast("No hay grupos pendientes para sortear.", "warning");
+                return;
+            }
+
+            isSortingTurns = true;
+            const container = document.getElementById('turn-sorter-container');
+            const btn = document.getElementById('btn-spin-turns');
+            if (!container || !btn) return;
+            btn.disabled = true;
+
+            const duration = 2000; 
+            const intervalTime = 100;
+            let elapsed = 0;
+
+            const interval = setInterval(() => {
+                const tempGroup = pendingGroups[Math.floor(Math.random() * pendingGroups.length)];
+                container.innerHTML = `
+                    <div class="text-center animate-pulse">
+                        <p class="text-[10px] text-indigo-500 font-extrabold uppercase tracking-widest">Sorteando...</p>
+                        <p class="text-base font-extrabold text-slate-800 mt-1 leading-tight">${tempGroup.student1} y ${tempGroup.student2}</p>
+                        <p class="text-xs text-slate-500 mt-1">Tema: ${tempGroup.pathologyName}</p>
+                    </div>
+                `;
+                elapsed += intervalTime;
+                
+                if (elapsed >= duration) {
+                    clearInterval(interval);
+                    isSortingTurns = false;
+                    btn.disabled = false;
+                    
+                    const selectedGroup = pendingGroups[Math.floor(Math.random() * pendingGroups.length)];
+                    container.innerHTML = `
+                        <div class="text-center fade-in">
+                            <p class="text-xs text-emerald-600 font-extrabold uppercase tracking-widest flex items-center justify-center gap-1 mb-1">
+                                <i class="fa-solid fa-trophy text-amber-500 animate-bounce"></i> Siguiente Grupo Expositor
+                            </p>
+                            <p class="text-base font-extrabold text-slate-950 leading-tight">${selectedGroup.student1} y ${selectedGroup.student2}</p>
+                            <p class="text-xs text-slate-500 mt-1">Tema: <strong class="text-indigo-600">${selectedGroup.pathologyName}</strong> [${selectedGroup.course}]</p>
+                            <button onclick="redirectAndEvaluate(${selectedGroup.id})" class="mt-3 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-lg transition-all shadow-sm flex items-center justify-center gap-1 mx-auto active:scale-95">
+                                <i class="fa-solid fa-clipboard-check"></i> Calificar Exposición
+                            </button>
+                        </div>
+                    `;
+                    showToast(`¡Turno asignado a la pareja de ${selectedGroup.student1}!`, "success");
+                }
+            }, intervalTime);
+        }
+
+        // --- MÓDULO DE ANDAMIAJE DE TRABAJO GRUPAL (SCAFFOLDING) ---
+
+        function populateScaffoldingSelector() {
+            const select = document.getElementById('scaffolding-pathology-select');
+            if (!select) return;
+            const prevVal = select.value;
+
+            select.innerHTML = '<option value="">-- Seleccionar patología --</option>';
+            
+            pathologies.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                const statusSuffix = p.assigned ? " (Asignado)" : " (Disponible)";
+                opt.innerText = `${p.name} - ${p.category}${statusSuffix}`;
+                select.appendChild(opt);
+            });
+
+            if (prevVal && pathologies.some(p => p.id.toString() === prevVal)) {
+                select.value = prevVal;
+            } else {
+                loadScaffoldingForPathology("");
+            }
+        }
+
+        function loadScaffoldingForPathology(pId) {
+            const warning = document.getElementById('scaffolding-empty-warning');
+            const container = document.getElementById('scaffolding-container');
+
+            if (!warning || !container) return;
+
+            if (!pId) {
+                warning.classList.remove('hidden');
+                container.classList.add('hidden');
+                return;
+            }
+
+            const data = scaffoldingData[pId];
+            const pathology = pathologies.find(p => p.id.toString() === pId);
+
+            if (!data || !pathology) {
+                showToast("No se encontraron datos de andamiaje para esta patología.", "error");
+                return;
+            }
+
+            warning.classList.add('hidden');
+            container.classList.remove('hidden');
+
+            document.getElementById('scaff-normal-histology').innerText = data.normalHist;
+            document.getElementById('scaff-pathology-change').innerText = data.pathChange;
+
+            const questionsList = document.getElementById('scaff-guiding-questions');
+            if (questionsList) {
+                questionsList.innerHTML = '';
+                data.questions.forEach((q, idx) => {
+                    const li = document.createElement('li');
+                    li.className = "flex items-start gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-100";
+                    li.innerHTML = `
+                        <span class="bg-sky-100 text-sky-700 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold shrink-0">${idx + 1}</span>
+                        <span class="leading-relaxed">${q}</span>
+                    `;
+                    questionsList.appendChild(li);
+                });
+            }
+
+            const structureList = document.getElementById('scaff-slide-structure');
+            if (structureList) {
+                structureList.innerHTML = '';
+                data.slides.forEach((slideText) => {
+                    const li = document.createElement('li');
+                    li.className = "py-1.5 border-b border-slate-100 last:border-0 flex items-center gap-2";
+                    li.innerHTML = `<i class="fa-solid fa-circle-arrow-right text-indigo-400 text-xs"></i> <span>${slideText}</span>`;
+                    structureList.appendChild(li);
+                });
+            }
+
+            const codeBox = document.getElementById('scaff-search-term');
+            if (codeBox) codeBox.innerText = data.searchTerm;
+
+            const searchBtn = document.getElementById('scaff-btn-search');
+            if (searchBtn) {
+                const queryUrl = `https://scholar.google.com/scholar?q=${encodeURIComponent(data.searchTerm)}`;
+                searchBtn.href = queryUrl;
+            }
+        }
+
+        // --- EXPORTAR A TXT CON NOTAS Y CRITERIOS ---
+        function exportToTxt() {
+            if (groups.length === 0) {
+                showToast("No hay ningún grupo asignado para exportar", "error");
+                return;
+            }
+
+            let textContent = "=================================================================\r\n";
+            textContent += "              REPORTE DE EXPOSICIONES DE BIOLOGÍA Y SALUD\r\n";
+            textContent += "             SISTEMAS CARDIOVASCULAR Y RESPIRATORIO\r\n";
+            textContent += "=================================================================\r\n\r\n";
+            textContent += `Fecha de generación: ${new Date().toLocaleString('es-ES')}\r\n`;
+            textContent += `Total de grupos registrados: ${groups.length}\r\n\r\n`;
+            textContent += "-----------------------------------------------------------------\r\n\r\n";
+
+            const courses = [...new Set(groups.map(g => g.course))];
+            
+            courses.forEach(c => {
+                textContent += `CURSO: ${c.toUpperCase()}\r\n`;
+                textContent += `========================\r\n\r\n`;
+                
+                const courseGroups = groups.filter(g => g.course === c);
+                courseGroups.forEach((g, idx) => {
+                    textContent += `  Grupo N° ${idx + 1}:\r\n`;
+                    textContent += `  ---------------------------------------------------------\r\n`;
+                    textContent += `  - Patología:      ${g.pathologyName} [${g.pathologyCategory}]\r\n`;
+                    
+                    if (g.evaluation) {
+                        const baseGrade = g.evaluation.grade;
+                        const fGradeS1 = Math.min(7.0, baseGrade + (g.student1Bonus ? 1.0 : 0.0));
+                        const fGradeS2 = Math.min(7.0, baseGrade + (g.student2Bonus ? 1.0 : 0.0));
+
+                        textContent += `  - Alumno 1:       ${g.student1}\r\n`;
+                        textContent += `    * Nota Final:   ${fGradeS1.toFixed(1)} ${g.student1Bonus ? '(Incluye +1.0 de Bono de Audiencia)' : ''}\r\n`;
+                        textContent += `  - Alumno 2:       ${g.student2}\r\n`;
+                        textContent += `    * Nota Final:   ${fGradeS2.toFixed(1)} ${g.student2Bonus ? '(Incluye +1.0 de Bono de Audiencia)' : ''}\r\n`;
+                        
+                        textContent += `  - Evaluación de Presentación:\r\n`;
+                        textContent += `    * Puntos Base:  ${g.evaluation.totalPoints} / 28\r\n`;
+                        textContent += `    * Nota Base:    ${baseGrade.toFixed(1)} (Exigencia 60%)\r\n`;
+                        textContent += `    * Detalle de Criterios:\r\n`;
+                        rubricCriteria.forEach(crit => {
+                            const val = g.evaluation.scores[crit.id] || 0;
+                            textContent += `      - ${crit.name}: ${val} pts\r\n`;
+                        });
+
+                        if (g.evaluation.feedback) {
+                            textContent += `    * Retroalimentación Formativa / Sugerencias de Mejora:\r\n`;
+                            textContent += `      "${g.evaluation.feedback}"\r\n`;
+                        }
+                    } else {
+                        textContent += `  - Alumno 1:       ${g.student1} [Nota: Pendiente]\r\n`;
+                        textContent += `  - Alumno 2:       ${g.student2} [Nota: Pendiente]\r\n`;
+                    }
+                    textContent += `\r\n`;
+                });
+                
+                textContent += "-----------------------------------------------------------------\r\n\r\n";
+            });
+
+            textContent += "Fin del Reporte.\r\n";
+
+            const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            
+            link.href = url;
+            link.download = `Exposiciones_Patologias_y_Calificaciones_${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast("Reporte con desglose de calificaciones descargado exitosamente", "success");
+        }
+
+        // --- HELPER DE NOTIFICACIONES (TOAST) ---
+        function showToast(message, type = "info") {
+            const toast = document.getElementById('toast-message');
+            const toastText = document.getElementById('toast-text');
+            const toastIcon = document.getElementById('toast-icon');
+
+            if (!toast || !toastText || !toastIcon) return;
+
+            toastText.innerText = message;
+
+            if (type === "success") {
+                toastIcon.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+                toastIcon.className = "text-emerald-400";
+            } else if (type === "warning") {
+                toastIcon.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i>';
+                toastIcon.className = "text-amber-400";
+            } else if (type === "error") {
+                toastIcon.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+                toastIcon.className = "text-rose-400";
+            } else {
+                toastIcon.innerHTML = '<i class="fa-solid fa-circle-info"></i>';
+                toastIcon.className = "text-sky-400";
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
